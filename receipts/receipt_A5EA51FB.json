@@ -1,0 +1,40 @@
+{
+  "receipt_id": "A5EA51FB",
+  "timestamp": "2026-09-07 10:47:16",
+  "items": {
+    "1004": {
+      "name": "Rice 5kg",
+      "price": 6500,
+      "qty": 9
+    },
+    "1005": {
+      "name": "Cooking Oil 1L",
+      "price": 2200,
+      "qty": 9
+    },
+    "1001": {
+      "name": "Bottled Water 50cl",
+      "price": 200,
+      "qty": 13
+    },
+    "1002": {
+      "name": "Meat Pie",
+      "price": 800,
+      "qty": 24
+    },
+    "1003": {
+      "name": "Instant Noodles",
+      "price": 350,
+      "qty": 18
+    }
+  },
+  "subtotal": 106400,
+  "discount_type": null,
+  "discount_value": 0,
+  "discount_amount": 0,
+  "tax_rate": 0.075,
+  "tax_amount": 7980.0,
+  "total": 114380.0,
+  "amount_paid": 120000.0,
+  "change": 5620.0
+}

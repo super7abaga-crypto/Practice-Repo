@@ -1,0 +1,27 @@
+{
+  "1001": {
+    "name": "Bottled Water 50cl",
+    "price": 200,
+    "stock": 87
+  },
+  "1002": {
+    "name": "Meat Pie",
+    "price": 800,
+    "stock": 16
+  },
+  "1003": {
+    "name": "Instant Noodles",
+    "price": 350,
+    "stock": 42
+  },
+  "1004": {
+    "name": "Rice 5kg",
+    "price": 6500,
+    "stock": 6
+  },
+  "1005": {
+    "name": "Cooking Oil 1L",
+    "price": 2200,
+    "stock": 16
+  }
+}
