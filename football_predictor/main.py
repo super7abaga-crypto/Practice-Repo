@@ -133,6 +133,42 @@ def cmd_backfill(args):
     print(f"\nBackfilled {updated} finished match(es).")
 
 
+def cmd_upcoming(args):
+    api_key = _require_api_key(args)
+    if not api_key:
+        return
+
+    ratings = load_ratings()
+
+    try:
+        matches = fetch_matches(api_key, args.competition, date_from=args.date_from, date_to=args.date_to)
+    except Exception as e:
+        print(f"Couldn't fetch live data: {e}")
+        return
+
+    if not matches:
+        print("No matches found for that date range/competition.")
+        return
+
+    scheduled = [m for m in matches if parse_result(m) is None]
+
+    if not scheduled:
+        print("No upcoming (not-yet-played) matches found in that range — they may all be finished already.")
+        return
+
+    print(f"{len(scheduled)} upcoming match(es) from {args.date_from} to {args.date_to}:\n")
+
+    for match in scheduled:
+        home_team, away_team = get_team_names(match)
+        home_rating = get_rating(ratings, home_team)
+        away_rating = get_rating(ratings, away_team)
+        probs = match_probabilities(home_rating, away_rating)
+
+        print(f"{home_team} vs {away_team}")
+        print(f"  {home_team} win: {probs['home_win']:.1%}  |  Draw: {probs['draw']:.1%}  |  {away_team} win: {probs['away_win']:.1%}")
+        print()
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="predictor", description="Elo-based football match predictor")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -153,16 +189,26 @@ def build_parser():
 
     sync_p = subparsers.add_parser("sync", help="Pull real results for a date and update ratings")
     sync_p.add_argument("date", help="YYYY-MM-DD")
-    sync_p.add_argument("--competition", default=DEFAULT_COMPETITION, help="e.g. PL, PD, BL1, SA, FL1 (default: PL)")
+    sync_p.add_argument("--competition", default=DEFAULT_COMPETITION,
+                         help="PL, PD, BL1, SA, FL1, DED, PPL, ELC, BSA, CL, EC, WC (default: PL)")
     sync_p.add_argument("--api-key", help="football-data.org API key (or set FOOTBALL_DATA_API_KEY)")
     sync_p.set_defaults(func=cmd_sync)
 
     backfill_p = subparsers.add_parser("backfill", help="Pull all results in a date range and update ratings")
     backfill_p.add_argument("date_from", help="YYYY-MM-DD")
     backfill_p.add_argument("date_to", help="YYYY-MM-DD")
-    backfill_p.add_argument("--competition", default=DEFAULT_COMPETITION, help="e.g. PL, PD, BL1, SA, FL1 (default: PL)")
+    backfill_p.add_argument("--competition", default=DEFAULT_COMPETITION,
+                             help="PL, PD, BL1, SA, FL1, DED, PPL, ELC, BSA, CL, EC, WC (default: PL)")
     backfill_p.add_argument("--api-key", help="football-data.org API key (or set FOOTBALL_DATA_API_KEY)")
     backfill_p.set_defaults(func=cmd_backfill)
+
+    upcoming_p = subparsers.add_parser("upcoming", help="Predict every scheduled match in a date range")
+    upcoming_p.add_argument("date_from", help="YYYY-MM-DD")
+    upcoming_p.add_argument("date_to", help="YYYY-MM-DD")
+    upcoming_p.add_argument("--competition", default=DEFAULT_COMPETITION,
+                             help="PL, PD, BL1, SA, FL1, DED, PPL, ELC, BSA, CL, EC, WC (default: PL)")
+    upcoming_p.add_argument("--api-key", help="football-data.org API key (or set FOOTBALL_DATA_API_KEY)")
+    upcoming_p.set_defaults(func=cmd_upcoming)
 
     return parser
 

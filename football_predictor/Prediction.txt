@@ -1,0 +1,897 @@
+Sevilla FC vs Valencia CF
+  Sevilla FC win: 48.2%  |  Draw: 20.5%  |  Valencia CF win: 31.3%
+
+Real Racing Club de Santander vs Deportivo Alavés
+  Real Racing Club de Santander win: 34.6%  |  Draw: 25.6%  |  Deportivo Alavés win: 39.7%
+
+CA Osasuna vs RCD Espanyol de Barcelona
+  CA Osasuna win: 46.4%  |  Draw: 21.6%  |  RCD Espanyol de Barcelona win: 32.0%
+
+Athletic Club vs Elche CF
+  Athletic Club win: 48.0%  |  Draw: 20.6%  |  Elche CF win: 31.4%
+
+Real Madrid CF vs Rayo Vallecano de Madrid
+  Real Madrid CF win: 47.9%  |  Draw: 20.7%  |  Rayo Vallecano de Madrid win: 31.4%
+
+RC Celta de Vigo vs Málaga CF
+  RC Celta de Vigo win: 40.8%  |  Draw: 25.0%  |  Málaga CF win: 34.2%
+
+Levante UD vs FC Barcelona
+  Levante UD win: 5.5%  |  Draw: 10.0%  |  FC Barcelona win: 84.5%
+
+Getafe CF vs RC Deportivo La Coruña
+  Getafe CF win: 35.3%  |  Draw: 26.7%  |  RC Deportivo La Coruña win: 38.0%
+
+Real Sociedad de Fútbol vs Club Atlético de Madrid
+  Real Sociedad de Fútbol win: 39.4%  |  Draw: 25.8%  |  Club Atlético de Madrid win: 34.8%
+
+Villarreal CF vs Real Betis Balompié
+  Villarreal CF win: 33.0%  |  Draw: 23.0%  |  Real Betis Balompié win: 44.0%
+
+Rayo Vallecano de Madrid vs RCD Espanyol de Barcelona
+  Rayo Vallecano de Madrid win: 43.7%  |  Draw: 23.2%  |  RCD Espanyol de Barcelona win: 33.1%
+
+Deportivo Alavés vs Valencia CF
+  Deportivo Alavés win: 52.7%  |  Draw: 17.9%  |  Valencia CF win: 29.4%
+
+Elche CF vs Real Madrid CF
+  Elche CF win: 33.5%  |  Draw: 23.8%  |  Real Madrid CF win: 42.6%
+
+RC Deportivo La Coruña vs Sevilla FC
+  RC Deportivo La Coruña win: 43.3%  |  Draw: 23.4%  |  Sevilla FC win: 33.3%
+
+Club Atlético de Madrid vs CA Osasuna
+  Club Atlético de Madrid win: 40.4%  |  Draw: 25.2%  |  CA Osasuna win: 34.4%
+
+Levante UD vs Athletic Club
+  Levante UD win: 39.6%  |  Draw: 25.7%  |  Athletic Club win: 34.7%
+
+FC Barcelona vs Real Racing Club de Santander
+  FC Barcelona win: 86.4%  |  Draw: 10.0%  |  Real Racing Club de Santander win: 3.6%
+
+Real Betis Balompié vs Getafe CF
+  Real Betis Balompié win: 50.7%  |  Draw: 19.0%  |  Getafe CF win: 30.3%
+
+Málaga CF vs Villarreal CF
+  Málaga CF win: 42.1%  |  Draw: 24.2%  |  Villarreal CF win: 33.8%
+
+RCD Espanyol de Barcelona vs Elche CF
+  RCD Espanyol de Barcelona win: 42.4%  |  Draw: 24.0%  |  Elche CF win: 33.6%
+
+CA Osasuna vs Rayo Vallecano de Madrid
+  CA Osasuna win: 43.3%  |  Draw: 23.4%  |  Rayo Vallecano de Madrid win: 33.3%
+
+Athletic Club vs Deportivo Alavés
+  Athletic Club win: 36.7%  |  Draw: 27.5%  |  Deportivo Alavés win: 35.7%
+
+RC Celta de Vigo vs Real Racing Club de Santander
+  RC Celta de Vigo win: 39.0%  |  Draw: 26.1%  |  Real Racing Club de Santander win: 34.9%
+
+Sevilla FC vs FC Barcelona
+  Sevilla FC win: 5.7%  |  Draw: 10.0%  |  FC Barcelona win: 84.3%
+
+Getafe CF vs Málaga CF
+  Getafe CF win: 42.7%  |  Draw: 23.8%  |  Málaga CF win: 33.5%
+
+Club Atlético de Madrid vs Real Madrid CF
+  Club Atlético de Madrid win: 36.1%  |  Draw: 27.9%  |  Real Madrid CF win: 36.0%
+
+RC Deportivo La Coruña vs Real Betis Balompié
+  RC Deportivo La Coruña win: 38.0%  |  Draw: 26.7%  |  Real Betis Balompié win: 35.3%
+
+Villarreal CF vs Levante UD
+  Villarreal CF win: 35.4%  |  Draw: 26.9%  |  Levante UD win: 37.7%
+
+Valencia CF vs Real Sociedad de Fútbol
+  Valencia CF win: 35.6%  |  Draw: 27.3%  |  Real Sociedad de Fútbol win: 37.0%
+
+Málaga CF vs RCD Espanyol de Barcelona
+  Málaga CF win: 39.7%  |  Draw: 25.6%  |  RCD Espanyol de Barcelona win: 34.7%
+
+Rayo Vallecano de Madrid vs Athletic Club
+  Rayo Vallecano de Madrid win: 38.3%  |  Draw: 26.5%  |  Athletic Club win: 35.2%
+
+Deportivo Alavés vs Club Atlético de Madrid
+  Deportivo Alavés win: 45.1%  |  Draw: 22.4%  |  Club Atlético de Madrid win: 32.6%
+
+FC Barcelona vs Getafe CF
+  FC Barcelona win: 86.4%  |  Draw: 10.0%  |  Getafe CF win: 3.6%
+
+Real Madrid CF vs Villarreal CF
+  Real Madrid CF win: 53.5%  |  Draw: 17.4%  |  Villarreal CF win: 29.1%
+
+Elche CF vs RC Celta de Vigo
+  Elche CF win: 40.1%  |  Draw: 25.4%  |  RC Celta de Vigo win: 34.5%
+
+Real Sociedad de Fútbol vs RC Deportivo La Coruña
+  Real Sociedad de Fútbol win: 36.9%  |  Draw: 27.4%  |  RC Deportivo La Coruña win: 35.7%
+
+Real Betis Balompié vs CA Osasuna
+  Real Betis Balompié win: 45.9%  |  Draw: 21.9%  |  CA Osasuna win: 32.3%
+
+Real Racing Club de Santander vs Valencia CF
+  Real Racing Club de Santander win: 43.6%  |  Draw: 23.2%  |  Valencia CF win: 33.2%
+
+Levante UD vs Sevilla FC
+  Levante UD win: 39.7%  |  Draw: 25.6%  |  Sevilla FC win: 34.6%
+
+27 upcoming match(es) from 2026-09-10 to 2026-10-15:
+
+1. FC Union Berlin vs FC Schalke 04
+  1. FC Union Berlin win: 40.4%  |  Draw: 25.2%  |  FC Schalke 04 win: 34.4%
+
+TSG 1899 Hoffenheim vs VfB Stuttgart
+  TSG 1899 Hoffenheim win: 18.3%  |  Draw: 10.0%  |  VfB Stuttgart win: 71.7%
+
+Borussia Dortmund vs SC Paderborn 07
+  Borussia Dortmund win: 49.9%  |  Draw: 19.5%  |  SC Paderborn 07 win: 30.6%
+
+FC Augsburg vs Bayer 04 Leverkusen
+  FC Augsburg win: 45.5%  |  Draw: 22.1%  |  Bayer 04 Leverkusen win: 32.4%
+
+1. FSV Mainz 05 vs Eintracht Frankfurt
+  1. FSV Mainz 05 win: 45.5%  |  Draw: 22.1%  |  Eintracht Frankfurt win: 32.4%
+
+SC Freiburg vs Borussia Mönchengladbach
+  SC Freiburg win: 48.9%  |  Draw: 20.1%  |  Borussia Mönchengladbach win: 31.0%
+
+1. FC Köln vs SV Werder Bremen
+  1. FC Köln win: 39.8%  |  Draw: 25.6%  |  SV Werder Bremen win: 34.6%
+
+RB Leipzig vs Hamburger SV
+  RB Leipzig win: 81.2%  |  Draw: 10.0%  |  Hamburger SV win: 8.8%
+
+SV 07 Elversberg vs FC Bayern München
+  SV 07 Elversberg win: 41.7%  |  Draw: 24.4%  |  FC Bayern München win: 33.9%
+
+FC Bayern München vs 1. FC Union Berlin
+  FC Bayern München win: 47.2%  |  Draw: 21.1%  |  1. FC Union Berlin win: 31.7%
+
+Hamburger SV vs 1. FC Köln
+  Hamburger SV win: 35.6%  |  Draw: 27.3%  |  1. FC Köln win: 37.1%
+
+Borussia Mönchengladbach vs 1. FSV Mainz 05
+  Borussia Mönchengladbach win: 35.8%  |  Draw: 27.6%  |  1. FSV Mainz 05 win: 36.6%
+
+SV Werder Bremen vs FC Augsburg
+  SV Werder Bremen win: 38.1%  |  Draw: 26.6%  |  FC Augsburg win: 35.2%
+
+Eintracht Frankfurt vs SC Freiburg
+  Eintracht Frankfurt win: 35.2%  |  Draw: 26.6%  |  SC Freiburg win: 38.2%
+
+VfB Stuttgart vs Borussia Dortmund
+  VfB Stuttgart win: 70.9%  |  Draw: 10.0%  |  Borussia Dortmund win: 19.1%
+
+Bayer 04 Leverkusen vs RB Leipzig
+  Bayer 04 Leverkusen win: 13.8%  |  Draw: 10.0%  |  RB Leipzig win: 76.2%
+
+FC Schalke 04 vs SV 07 Elversberg
+  FC Schalke 04 win: 35.3%  |  Draw: 26.7%  |  SV 07 Elversberg win: 38.0%
+
+SC Paderborn 07 vs TSG 1899 Hoffenheim
+  SC Paderborn 07 win: 43.1%  |  Draw: 23.6%  |  TSG 1899 Hoffenheim win: 33.4%
+
+Borussia Dortmund vs SV Werder Bremen
+  Borussia Dortmund win: 45.2%  |  Draw: 22.3%  |  SV Werder Bremen win: 32.5%
+
+1. FSV Mainz 05 vs Bayer 04 Leverkusen
+  1. FSV Mainz 05 win: 43.0%  |  Draw: 23.6%  |  Bayer 04 Leverkusen win: 33.4%
+
+SC Paderborn 07 vs VfB Stuttgart
+  SC Paderborn 07 win: 19.6%  |  Draw: 10.0%  |  VfB Stuttgart win: 70.4%
+
+1. FC Union Berlin vs SV 07 Elversberg
+  1. FC Union Berlin win: 35.2%  |  Draw: 26.5%  |  SV 07 Elversberg win: 38.3%
+
+TSG 1899 Hoffenheim vs Hamburger SV
+  TSG 1899 Hoffenheim win: 40.8%  |  Draw: 24.9%  |  Hamburger SV win: 34.2%
+
+FC Augsburg vs FC Bayern München
+  FC Augsburg win: 41.7%  |  Draw: 24.4%  |  FC Bayern München win: 33.9%
+
+RB Leipzig vs Eintracht Frankfurt
+  RB Leipzig win: 80.5%  |  Draw: 10.0%  |  Eintracht Frankfurt win: 9.5%
+
+1. FC Köln vs Borussia Mönchengladbach
+  1. FC Köln win: 45.1%  |  Draw: 22.3%  |  Borussia Mönchengladbach win: 32.5%
+
+SC Freiburg vs FC Schalke 04
+  SC Freiburg win: 47.9%  |  Draw: 20.7%  |  FC Schalke 04 win: 31.4%
+
+30 upcoming match(es) from 2026-09-10 to 2026-10-15:
+
+Venezia FC vs ACF Fiorentina
+  Venezia FC win: 40.7%  |  Draw: 25.0%  |  ACF Fiorentina win: 34.3%
+
+Genoa CFC vs Frosinone Calcio
+  Genoa CFC win: 35.4%  |  Draw: 26.8%  |  Frosinone Calcio win: 37.8%
+
+SS Lazio vs AC Milan
+  SS Lazio win: 43.2%  |  Draw: 23.5%  |  AC Milan win: 33.3%
+
+Atalanta BC vs Cagliari Calcio
+  Atalanta BC win: 41.8%  |  Draw: 24.3%  |  Cagliari Calcio win: 33.8%
+
+US Lecce vs AC Monza
+  US Lecce win: 44.8%  |  Draw: 22.5%  |  AC Monza win: 32.7%
+
+SSC Napoli vs Bologna FC 1909
+  SSC Napoli win: 79.6%  |  Draw: 10.0%  |  Bologna FC 1909 win: 10.4%
+
+US Sassuolo Calcio vs Juventus FC
+  US Sassuolo Calcio win: 36.8%  |  Draw: 27.5%  |  Juventus FC win: 35.7%
+
+Como 1907 vs Parma Calcio 1913
+  Como 1907 win: 61.5%  |  Draw: 12.8%  |  Parma Calcio 1913 win: 25.7%
+
+Torino FC vs AS Roma
+  Torino FC win: 15.2%  |  Draw: 10.0%  |  AS Roma win: 74.8%
+
+FC Internazionale Milano vs Udinese Calcio
+  FC Internazionale Milano win: 47.3%  |  Draw: 21.1%  |  Udinese Calcio win: 31.7%
+
+AC Monza vs US Sassuolo Calcio
+  AC Monza win: 36.3%  |  Draw: 27.8%  |  US Sassuolo Calcio win: 35.9%
+
+Bologna FC 1909 vs Torino FC
+  Bologna FC 1909 win: 37.8%  |  Draw: 26.8%  |  Torino FC win: 35.4%
+
+Udinese Calcio vs Cagliari Calcio
+  Udinese Calcio win: 38.7%  |  Draw: 26.3%  |  Cagliari Calcio win: 35.0%
+
+AS Roma vs FC Internazionale Milano
+  AS Roma win: 75.4%  |  Draw: 10.0%  |  FC Internazionale Milano win: 14.6%
+
+Venezia FC vs SS Lazio
+  Venezia FC win: 32.6%  |  Draw: 22.4%  |  SS Lazio win: 45.0%
+
+ACF Fiorentina vs SSC Napoli
+  ACF Fiorentina win: 13.3%  |  Draw: 10.0%  |  SSC Napoli win: 76.7%
+
+Frosinone Calcio vs Como 1907
+  Frosinone Calcio win: 33.1%  |  Draw: 23.1%  |  Como 1907 win: 43.8%
+
+Parma Calcio 1913 vs Genoa CFC
+  Parma Calcio 1913 win: 40.5%  |  Draw: 25.1%  |  Genoa CFC win: 34.3%
+
+Juventus FC vs Atalanta BC
+  Juventus FC win: 41.8%  |  Draw: 24.4%  |  Atalanta BC win: 33.9%
+
+AC Milan vs US Lecce
+  AC Milan win: 46.3%  |  Draw: 21.7%  |  US Lecce win: 32.1%
+
+Genoa CFC vs ACF Fiorentina
+  Genoa CFC win: 42.3%  |  Draw: 24.0%  |  ACF Fiorentina win: 33.7%
+
+FC Internazionale Milano vs Parma Calcio 1913
+  FC Internazionale Milano win: 52.6%  |  Draw: 18.0%  |  Parma Calcio 1913 win: 29.5%
+
+SSC Napoli vs Frosinone Calcio
+  SSC Napoli win: 77.2%  |  Draw: 10.0%  |  Frosinone Calcio win: 12.8%
+
+Como 1907 vs AS Roma
+  Como 1907 win: 24.0%  |  Draw: 10.6%  |  AS Roma win: 65.4%
+
+US Lecce vs Bologna FC 1909
+  US Lecce win: 45.3%  |  Draw: 22.2%  |  Bologna FC 1909 win: 32.5%
+
+SS Lazio vs AC Monza
+  SS Lazio win: 53.0%  |  Draw: 17.7%  |  AC Monza win: 29.3%
+
+US Sassuolo Calcio vs AC Milan
+  US Sassuolo Calcio win: 36.0%  |  Draw: 28.0%  |  AC Milan win: 36.0%
+
+Cagliari Calcio vs Juventus FC
+  Cagliari Calcio win: 38.6%  |  Draw: 26.3%  |  Juventus FC win: 35.1%
+
+Atalanta BC vs Venezia FC
+  Atalanta BC win: 50.7%  |  Draw: 19.1%  |  Venezia FC win: 30.3%
+
+Torino FC vs Udinese Calcio
+  Torino FC win: 38.9%  |  Draw: 26.2%  |  Udinese Calcio win: 35.0%
+
+27 upcoming match(es) from 2026-09-10 to 2026-10-15:
+
+Stade Rennais FC 1901 vs Olympique de Marseille
+  Stade Rennais FC 1901 win: 48.0%  |  Draw: 20.6%  |  Olympique de Marseille win: 31.4%
+
+RC Strasbourg Alsace vs AS Monaco FC
+  RC Strasbourg Alsace win: 36.5%  |  Draw: 27.7%  |  AS Monaco FC win: 35.8%
+
+FC Lorient vs Toulouse FC
+  FC Lorient win: 46.3%  |  Draw: 21.6%  |  Toulouse FC win: 32.1%
+
+AJ Auxerre vs OGC Nice
+  AJ Auxerre win: 37.0%  |  Draw: 27.3%  |  OGC Nice win: 35.6%
+
+Le Havre AC vs Angers SCO
+  Le Havre AC win: 38.6%  |  Draw: 26.4%  |  Angers SCO win: 35.1%
+
+Paris FC vs Olympique Lyonnais
+  Paris FC win: 41.9%  |  Draw: 24.3%  |  Olympique Lyonnais win: 33.8%
+
+Lille OSC vs ES Troyes AC
+  Lille OSC win: 43.6%  |  Draw: 23.3%  |  ES Troyes AC win: 33.2%
+
+Le Mans FC vs Racing Club de Lens
+  Le Mans FC win: 41.8%  |  Draw: 24.3%  |  Racing Club de Lens win: 33.8%
+
+Stade Brestois 29 vs Paris Saint-Germain FC
+  Stade Brestois 29 win: 42.8%  |  Draw: 23.7%  |  Paris Saint-Germain FC win: 33.5%
+
+AS Monaco FC vs Racing Club de Lens
+  AS Monaco FC win: 51.7%  |  Draw: 18.4%  |  Racing Club de Lens win: 29.8%
+
+Paris FC vs RC Strasbourg Alsace
+  Paris FC win: 42.7%  |  Draw: 23.8%  |  RC Strasbourg Alsace win: 33.5%
+
+Le Mans FC vs FC Lorient
+  Le Mans FC win: 38.3%  |  Draw: 26.5%  |  FC Lorient win: 35.2%
+
+Toulouse FC vs Le Havre AC
+  Toulouse FC win: 40.7%  |  Draw: 25.0%  |  Le Havre AC win: 34.3%
+
+Angers SCO vs ES Troyes AC
+  Angers SCO win: 38.5%  |  Draw: 26.4%  |  ES Troyes AC win: 35.1%
+
+Olympique Lyonnais vs Stade Rennais FC 1901
+  Olympique Lyonnais win: 40.3%  |  Draw: 25.3%  |  Stade Rennais FC 1901 win: 34.4%
+
+AJ Auxerre vs Stade Brestois 29
+  AJ Auxerre win: 34.5%  |  Draw: 25.3%  |  Stade Brestois 29 win: 40.2%
+
+OGC Nice vs Lille OSC
+  OGC Nice win: 35.9%  |  Draw: 27.8%  |  Lille OSC win: 36.3%
+
+Olympique de Marseille vs Paris Saint-Germain FC
+  Olympique de Marseille win: 37.5%  |  Draw: 27.0%  |  Paris Saint-Germain FC win: 35.5%
+
+Racing Club de Lens vs Olympique Lyonnais
+  Racing Club de Lens win: 35.3%  |  Draw: 26.7%  |  Olympique Lyonnais win: 38.1%
+
+Lille OSC vs Le Havre AC
+  Lille OSC win: 48.2%  |  Draw: 20.5%  |  Le Havre AC win: 31.3%
+
+Stade Brestois 29 vs Angers SCO
+  Stade Brestois 29 win: 46.2%  |  Draw: 21.7%  |  Angers SCO win: 32.1%
+
+FC Lorient vs Paris FC
+  FC Lorient win: 36.2%  |  Draw: 27.9%  |  Paris FC win: 35.9%
+
+Paris Saint-Germain FC vs Le Mans FC
+  Paris Saint-Germain FC win: 43.3%  |  Draw: 23.4%  |  Le Mans FC win: 33.3%
+
+AS Monaco FC vs Toulouse FC
+  AS Monaco FC win: 53.7%  |  Draw: 17.3%  |  Toulouse FC win: 29.0%
+
+OGC Nice vs RC Strasbourg Alsace
+  OGC Nice win: 35.6%  |  Draw: 27.3%  |  RC Strasbourg Alsace win: 37.0%
+
+Stade Rennais FC 1901 vs AJ Auxerre
+  Stade Rennais FC 1901 win: 52.1%  |  Draw: 18.2%  |  AJ Auxerre win: 29.7%
+
+ES Troyes AC vs Olympique de Marseille
+  ES Troyes AC win: 43.0%  |  Draw: 23.6%  |  Olympique de Marseille win: 33.4%
+
+28 upcoming match(es) from 2026-09-10 to 2026-10-15:
+
+AZ vs Willem II Tilburg
+  AZ win: 60.5%  |  Draw: 13.4%  |  Willem II Tilburg win: 26.1%
+
+FC Twente '65 vs ADO Den Haag
+  FC Twente '65 win: 53.1%  |  Draw: 17.7%  |  ADO Den Haag win: 29.3%
+
+Go Ahead Eagles vs FC Groningen
+  Go Ahead Eagles win: 44.2%  |  Draw: 22.9%  |  FC Groningen win: 32.9%
+
+Fortuna Sittard vs AFC Ajax
+  Fortuna Sittard win: 43.2%  |  Draw: 23.5%  |  AFC Ajax win: 33.3%
+
+SC Cambuur-Leeuwarden vs NEC
+  SC Cambuur-Leeuwarden win: 34.6%  |  Draw: 25.5%  |  NEC win: 39.9%
+
+SBV Excelsior vs FC Utrecht
+  SBV Excelsior win: 51.9%  |  Draw: 18.3%  |  FC Utrecht win: 29.8%
+
+SC Heerenveen vs Telstar 1963
+  SC Heerenveen win: 43.2%  |  Draw: 23.5%  |  Telstar 1963 win: 33.3%
+
+PEC Zwolle vs Feyenoord Rotterdam
+  PEC Zwolle win: 25.4%  |  Draw: 12.4%  |  Feyenoord Rotterdam win: 62.2%
+
+PSV vs Sparta Rotterdam
+  PSV win: 52.7%  |  Draw: 17.9%  |  Sparta Rotterdam win: 29.4%
+
+AFC Ajax vs Willem II Tilburg
+  AFC Ajax win: 50.7%  |  Draw: 19.1%  |  Willem II Tilburg win: 30.3%
+
+FC Groningen vs PEC Zwolle
+  FC Groningen win: 44.4%  |  Draw: 22.8%  |  PEC Zwolle win: 32.8%
+
+ADO Den Haag vs SC Cambuur-Leeuwarden
+  ADO Den Haag win: 41.4%  |  Draw: 24.6%  |  SC Cambuur-Leeuwarden win: 34.0%
+
+Sparta Rotterdam vs SC Heerenveen
+  Sparta Rotterdam win: 41.6%  |  Draw: 24.5%  |  SC Heerenveen win: 33.9%
+
+AFC Ajax vs SBV Excelsior
+  AFC Ajax win: 38.6%  |  Draw: 26.3%  |  SBV Excelsior win: 35.1%
+
+Willem II Tilburg vs Fortuna Sittard
+  Willem II Tilburg win: 33.4%  |  Draw: 23.6%  |  Fortuna Sittard win: 43.1%
+
+Feyenoord Rotterdam vs FC Utrecht
+  Feyenoord Rotterdam win: 71.0%  |  Draw: 10.0%  |  FC Utrecht win: 19.0%
+
+FC Twente '65 vs PSV
+  FC Twente '65 win: 35.9%  |  Draw: 27.8%  |  PSV win: 36.3%
+
+AZ vs Telstar 1963
+  AZ win: 58.2%  |  Draw: 14.7%  |  Telstar 1963 win: 27.1%
+
+NEC vs Go Ahead Eagles
+  NEC win: 38.7%  |  Draw: 26.3%  |  Go Ahead Eagles win: 35.0%
+
+PSV vs SC Heerenveen
+  PSV win: 53.6%  |  Draw: 17.4%  |  SC Heerenveen win: 29.1%
+
+Go Ahead Eagles vs Sparta Rotterdam
+  Go Ahead Eagles win: 45.6%  |  Draw: 22.1%  |  Sparta Rotterdam win: 32.4%
+
+Feyenoord Rotterdam vs AZ
+  Feyenoord Rotterdam win: 55.8%  |  Draw: 16.1%  |  AZ win: 28.1%
+
+Fortuna Sittard vs FC Twente '65
+  Fortuna Sittard win: 41.1%  |  Draw: 24.8%  |  FC Twente '65 win: 34.1%
+
+AFC Ajax vs NEC
+  AFC Ajax win: 42.3%  |  Draw: 24.0%  |  NEC win: 33.7%
+
+FC Utrecht vs Willem II Tilburg
+  FC Utrecht win: 41.7%  |  Draw: 24.4%  |  Willem II Tilburg win: 33.9%
+
+PEC Zwolle vs SC Cambuur-Leeuwarden
+  PEC Zwolle win: 44.8%  |  Draw: 22.5%  |  SC Cambuur-Leeuwarden win: 32.7%
+
+Telstar 1963 vs ADO Den Haag
+  Telstar 1963 win: 43.0%  |  Draw: 23.6%  |  ADO Den Haag win: 33.4%
+
+SBV Excelsior vs FC Groningen
+  SBV Excelsior win: 45.8%  |  Draw: 21.9%  |  FC Groningen win: 32.3%
+
+28 upcoming match(es) from 2026-09-10 to 2026-10-15:
+
+CF Estrela da Amadora vs Sporting Clube de Braga
+  CF Estrela da Amadora win: 38.1%  |  Draw: 26.6%  |  Sporting Clube de Braga win: 35.2%
+
+CD Nacional vs FC Alverca
+  CD Nacional win: 42.7%  |  Draw: 23.8%  |  FC Alverca win: 33.5%
+
+Casa Pia AC vs FC Porto
+  Casa Pia AC win: 31.4%  |  Draw: 20.6%  |  FC Porto win: 48.1%
+
+Académico de Viseu FC vs Vitória SC
+  Académico de Viseu FC win: 44.3%  |  Draw: 22.8%  |  Vitória SC win: 32.9%
+
+Sport Lisboa e Benfica vs Gil Vicente FC
+  Sport Lisboa e Benfica win: 49.0%  |  Draw: 20.0%  |  Gil Vicente FC win: 31.0%
+
+FC Arouca vs CD Santa Clara
+  FC Arouca win: 39.1%  |  Draw: 26.0%  |  CD Santa Clara win: 34.9%
+
+FC Famalicão vs Sporting Clube de Portugal
+  FC Famalicão win: 32.5%  |  Draw: 22.3%  |  Sporting Clube de Portugal win: 45.2%
+
+Rio Ave FC vs CF Estrela da Amadora
+  Rio Ave FC win: 34.8%  |  Draw: 25.9%  |  CF Estrela da Amadora win: 39.2%
+
+Moreirense FC vs CS Marítimo
+  Moreirense FC win: 37.4%  |  Draw: 27.1%  |  CS Marítimo win: 35.5%
+
+Sporting Clube de Braga vs GD Estoril Praia
+  Sporting Clube de Braga win: 52.6%  |  Draw: 17.9%  |  GD Estoril Praia win: 29.5%
+
+CD Nacional vs FC Famalicão
+  CD Nacional win: 39.9%  |  Draw: 25.5%  |  FC Famalicão win: 34.6%
+
+Gil Vicente FC vs CS Marítimo
+  Gil Vicente FC win: 42.3%  |  Draw: 24.0%  |  CS Marítimo win: 33.7%
+
+FC Alverca vs Rio Ave FC
+  FC Alverca win: 40.3%  |  Draw: 25.3%  |  Rio Ave FC win: 34.4%
+
+Sporting Clube de Portugal vs FC Arouca
+  Sporting Clube de Portugal win: 46.7%  |  Draw: 21.4%  |  FC Arouca win: 31.9%
+
+Vitória SC vs Moreirense FC
+  Vitória SC win: 40.0%  |  Draw: 25.5%  |  Moreirense FC win: 34.6%
+
+CF Estrela da Amadora vs Académico de Viseu FC
+  CF Estrela da Amadora win: 44.0%  |  Draw: 23.0%  |  Académico de Viseu FC win: 33.0%
+
+CD Santa Clara vs Sporting Clube de Braga
+  CD Santa Clara win: 42.2%  |  Draw: 24.1%  |  Sporting Clube de Braga win: 33.7%
+
+GD Estoril Praia vs Casa Pia AC
+  GD Estoril Praia win: 42.7%  |  Draw: 23.8%  |  Casa Pia AC win: 33.5%
+
+FC Porto vs Sport Lisboa e Benfica
+  FC Porto win: 39.8%  |  Draw: 25.6%  |  Sport Lisboa e Benfica win: 34.6%
+
+Moreirense FC vs Gil Vicente FC
+  Moreirense FC win: 36.0%  |  Draw: 27.9%  |  Gil Vicente FC win: 36.1%
+
+Sporting Clube de Braga vs Sporting Clube de Portugal
+  Sporting Clube de Braga win: 35.7%  |  Draw: 27.5%  |  Sporting Clube de Portugal win: 36.8%
+
+Casa Pia AC vs CD Santa Clara
+  Casa Pia AC win: 32.2%  |  Draw: 21.8%  |  CD Santa Clara win: 46.0%
+
+CS Marítimo vs FC Porto
+  CS Marítimo win: 34.6%  |  Draw: 25.6%  |  FC Porto win: 39.7%
+
+Académico de Viseu FC vs GD Estoril Praia
+  Académico de Viseu FC win: 46.4%  |  Draw: 21.6%  |  GD Estoril Praia win: 32.0%
+
+Rio Ave FC vs CD Nacional
+  Rio Ave FC win: 39.2%  |  Draw: 26.0%  |  CD Nacional win: 34.9%
+
+Sport Lisboa e Benfica vs Vitória SC
+  Sport Lisboa e Benfica win: 55.2%  |  Draw: 16.5%  |  Vitória SC win: 28.4%
+
+FC Arouca vs CF Estrela da Amadora
+  FC Arouca win: 43.2%  |  Draw: 23.5%  |  CF Estrela da Amadora win: 33.3%
+
+FC Famalicão vs FC Alverca
+  FC Famalicão win: 43.6%  |  Draw: 23.2%  |  FC Alverca win: 33.2%
+
+50 upcoming match(es) from 2026-09-10 to 2026-10-15:
+
+West Ham United FC vs Wrexham AFC
+  West Ham United FC win: 45.6%  |  Draw: 22.1%  |  Wrexham AFC win: 32.4%
+
+Derby County FC vs Birmingham City FC
+  Derby County FC win: 35.6%  |  Draw: 27.2%  |  Birmingham City FC win: 37.2%
+
+Bolton Wanderers FC vs Cardiff City FC
+  Bolton Wanderers FC win: 38.3%  |  Draw: 26.5%  |  Cardiff City FC win: 35.2%
+
+West Bromwich Albion FC vs Queens Park Rangers FC
+  West Bromwich Albion FC win: 43.0%  |  Draw: 23.6%  |  Queens Park Rangers FC win: 33.4%
+
+Southampton FC vs Bristol City FC
+  Southampton FC win: 41.0%  |  Draw: 24.8%  |  Bristol City FC win: 34.2%
+
+Preston North End FC vs Lincoln City FC
+  Preston North End FC win: 35.5%  |  Draw: 27.1%  |  Lincoln City FC win: 37.4%
+
+Blackburn Rovers FC vs Millwall FC
+  Blackburn Rovers FC win: 35.4%  |  Draw: 26.9%  |  Millwall FC win: 37.7%
+
+Charlton Athletic FC vs Portsmouth FC
+  Charlton Athletic FC win: 47.3%  |  Draw: 21.0%  |  Portsmouth FC win: 31.7%
+
+Watford FC vs Stoke City FC
+  Watford FC win: 42.1%  |  Draw: 24.2%  |  Stoke City FC win: 33.8%
+
+Swansea City AFC vs Burnley FC
+  Swansea City AFC win: 51.4%  |  Draw: 18.6%  |  Burnley FC win: 30.0%
+
+Middlesbrough FC vs Norwich City FC
+  Middlesbrough FC win: 45.3%  |  Draw: 22.2%  |  Norwich City FC win: 32.5%
+
+Sheffield United FC vs Wolverhampton Wanderers FC
+  Sheffield United FC win: 40.8%  |  Draw: 24.9%  |  Wolverhampton Wanderers FC win: 34.2%
+
+Middlesbrough FC vs Millwall FC
+  Middlesbrough FC win: 44.3%  |  Draw: 22.8%  |  Millwall FC win: 32.9%
+
+Bristol City FC vs Lincoln City FC
+  Bristol City FC win: 47.7%  |  Draw: 20.8%  |  Lincoln City FC win: 31.5%
+
+Bristol City FC vs Watford FC
+  Bristol City FC win: 45.8%  |  Draw: 22.0%  |  Watford FC win: 32.3%
+
+Stoke City FC vs Sheffield United FC
+  Stoke City FC win: 37.1%  |  Draw: 27.3%  |  Sheffield United FC win: 35.6%
+
+Millwall FC vs West Ham United FC
+  Millwall FC win: 37.3%  |  Draw: 27.1%  |  West Ham United FC win: 35.5%
+
+Cardiff City FC vs Charlton Athletic FC
+  Cardiff City FC win: 34.8%  |  Draw: 25.8%  |  Charlton Athletic FC win: 39.4%
+
+Wrexham AFC vs Southampton FC
+  Wrexham AFC win: 36.1%  |  Draw: 28.0%  |  Southampton FC win: 36.0%
+
+Burnley FC vs Derby County FC
+  Burnley FC win: 40.8%  |  Draw: 25.0%  |  Derby County FC win: 34.2%
+
+Queens Park Rangers FC vs Preston North End FC
+  Queens Park Rangers FC win: 54.0%  |  Draw: 17.1%  |  Preston North End FC win: 28.9%
+
+Portsmouth FC vs Blackburn Rovers FC
+  Portsmouth FC win: 43.2%  |  Draw: 23.5%  |  Blackburn Rovers FC win: 33.3%
+
+Birmingham City FC vs Middlesbrough FC
+  Birmingham City FC win: 35.8%  |  Draw: 27.7%  |  Middlesbrough FC win: 36.5%
+
+Lincoln City FC vs Swansea City AFC
+  Lincoln City FC win: 35.6%  |  Draw: 27.3%  |  Swansea City AFC win: 37.2%
+
+Wolverhampton Wanderers FC vs West Bromwich Albion FC
+  Wolverhampton Wanderers FC win: 36.2%  |  Draw: 27.9%  |  West Bromwich Albion FC win: 35.9%
+
+Norwich City FC vs Bolton Wanderers FC
+  Norwich City FC win: 48.7%  |  Draw: 20.2%  |  Bolton Wanderers FC win: 31.1%
+
+West Ham United FC vs Queens Park Rangers FC
+  West Ham United FC win: 41.3%  |  Draw: 24.7%  |  Queens Park Rangers FC win: 34.1%
+
+West Bromwich Albion FC vs Birmingham City FC
+  West Bromwich Albion FC win: 47.9%  |  Draw: 20.7%  |  Birmingham City FC win: 31.4%
+
+Swansea City AFC vs Norwich City FC
+  Swansea City AFC win: 44.2%  |  Draw: 22.9%  |  Norwich City FC win: 32.9%
+
+Charlton Athletic FC vs Bristol City FC
+  Charlton Athletic FC win: 39.8%  |  Draw: 25.6%  |  Bristol City FC win: 34.6%
+
+Sheffield United FC vs Lincoln City FC
+  Sheffield United FC win: 45.0%  |  Draw: 22.4%  |  Lincoln City FC win: 32.6%
+
+Watford FC vs Burnley FC
+  Watford FC win: 47.0%  |  Draw: 21.2%  |  Burnley FC win: 31.8%
+
+Derby County FC vs Wrexham AFC
+  Derby County FC win: 35.4%  |  Draw: 26.9%  |  Wrexham AFC win: 37.7%
+
+Blackburn Rovers FC vs Cardiff City FC
+  Blackburn Rovers FC win: 40.3%  |  Draw: 25.3%  |  Cardiff City FC win: 34.4%
+
+Bolton Wanderers FC vs Stoke City FC
+  Bolton Wanderers FC win: 35.8%  |  Draw: 27.6%  |  Stoke City FC win: 36.7%
+
+Preston North End FC vs Millwall FC
+  Preston North End FC win: 34.2%  |  Draw: 24.9%  |  Millwall FC win: 40.9%
+
+Middlesbrough FC vs Wolverhampton Wanderers FC
+  Middlesbrough FC win: 43.9%  |  Draw: 23.1%  |  Wolverhampton Wanderers FC win: 33.1%
+
+Southampton FC vs Portsmouth FC
+  Southampton FC win: 48.6%  |  Draw: 20.2%  |  Portsmouth FC win: 31.1%
+
+Wolverhampton Wanderers FC vs Bolton Wanderers FC
+  Wolverhampton Wanderers FC win: 50.1%  |  Draw: 19.4%  |  Bolton Wanderers FC win: 30.5%
+
+Wrexham AFC vs West Bromwich Albion FC
+  Wrexham AFC win: 35.5%  |  Draw: 27.0%  |  West Bromwich Albion FC win: 37.5%
+
+Millwall FC vs Swansea City AFC
+  Millwall FC win: 38.3%  |  Draw: 26.5%  |  Swansea City AFC win: 35.2%
+
+Cardiff City FC vs Watford FC
+  Cardiff City FC win: 36.4%  |  Draw: 27.7%  |  Watford FC win: 35.9%
+
+Burnley FC vs Charlton Athletic FC
+  Burnley FC win: 34.1%  |  Draw: 24.8%  |  Charlton Athletic FC win: 41.1%
+
+Bristol City FC vs Blackburn Rovers FC
+  Bristol City FC win: 50.9%  |  Draw: 18.9%  |  Blackburn Rovers FC win: 30.2%
+
+Birmingham City FC vs Preston North End FC
+  Birmingham City FC win: 49.0%  |  Draw: 20.0%  |  Preston North End FC win: 31.0%
+
+Stoke City FC vs Middlesbrough FC
+  Stoke City FC win: 35.4%  |  Draw: 26.9%  |  Middlesbrough FC win: 37.7%
+
+Portsmouth FC vs Sheffield United FC
+  Portsmouth FC win: 36.1%  |  Draw: 28.0%  |  Sheffield United FC win: 36.0%
+
+Norwich City FC vs Southampton FC
+  Norwich City FC win: 36.4%  |  Draw: 27.7%  |  Southampton FC win: 35.8%
+
+Queens Park Rangers FC vs Derby County FC
+  Queens Park Rangers FC win: 52.0%  |  Draw: 18.3%  |  Derby County FC win: 29.7%
+
+Lincoln City FC vs West Ham United FC
+  Lincoln City FC win: 35.3%  |  Draw: 26.7%  |  West Ham United FC win: 38.1%
+
+41 upcoming match(es) from 2026-09-10 to 2026-10-15:
+
+Coritiba FBC vs CA Paranaense
+  Coritiba FBC win: 42.1%  |  Draw: 24.2%  |  CA Paranaense win: 33.8%
+
+CA Mineiro vs Fluminense FC
+  CA Mineiro win: 36.3%  |  Draw: 27.8%  |  Fluminense FC win: 35.9%
+
+Grêmio FBPA vs CR Vasco da Gama
+  Grêmio FBPA win: 42.2%  |  Draw: 24.1%  |  CR Vasco da Gama win: 33.7%
+
+Chapecoense AF vs SC Internacional
+  Chapecoense AF win: 45.6%  |  Draw: 22.1%  |  SC Internacional win: 32.4%
+
+SE Palmeiras vs São Paulo FC
+  SE Palmeiras win: 40.0%  |  Draw: 25.4%  |  São Paulo FC win: 34.5%
+
+Botafogo FR vs RB Bragantino
+  Botafogo FR win: 38.6%  |  Draw: 26.3%  |  RB Bragantino win: 35.1%
+
+Santos FC vs Cruzeiro EC
+  Santos FC win: 38.9%  |  Draw: 26.2%  |  Cruzeiro EC win: 35.0%
+
+Mirassol FC vs EC Vitória
+  Mirassol FC win: 39.9%  |  Draw: 25.5%  |  EC Vitória win: 34.6%
+
+CR Flamengo vs SC Corinthians Paulista
+  CR Flamengo win: 57.1%  |  Draw: 15.3%  |  SC Corinthians Paulista win: 27.6%
+
+EC Bahia vs Clube do Remo
+  EC Bahia win: 55.0%  |  Draw: 16.6%  |  Clube do Remo win: 28.5%
+
+Botafogo FR vs Grêmio FBPA
+  Botafogo FR win: 36.6%  |  Draw: 27.6%  |  Grêmio FBPA win: 35.8%
+
+CA Mineiro vs Chapecoense AF
+  CA Mineiro win: 42.7%  |  Draw: 23.8%  |  Chapecoense AF win: 33.5%
+
+Mirassol FC vs Botafogo FR
+  Mirassol FC win: 44.6%  |  Draw: 22.7%  |  Botafogo FR win: 32.8%
+
+Clube do Remo vs Santos FC
+  Clube do Remo win: 33.6%  |  Draw: 24.0%  |  Santos FC win: 42.4%
+
+CR Vasco da Gama vs Coritiba FBC
+  CR Vasco da Gama win: 35.1%  |  Draw: 26.4%  |  Coritiba FBC win: 38.5%
+
+São Paulo FC vs SC Internacional
+  São Paulo FC win: 46.0%  |  Draw: 21.8%  |  SC Internacional win: 32.2%
+
+Grêmio FBPA vs SE Palmeiras
+  Grêmio FBPA win: 38.5%  |  Draw: 26.4%  |  SE Palmeiras win: 35.1%
+
+SC Corinthians Paulista vs Fluminense FC
+  SC Corinthians Paulista win: 32.6%  |  Draw: 22.4%  |  Fluminense FC win: 45.0%
+
+EC Vitória vs Cruzeiro EC
+  EC Vitória win: 34.6%  |  Draw: 25.6%  |  Cruzeiro EC win: 39.7%
+
+CR Flamengo vs RB Bragantino
+  CR Flamengo win: 54.3%  |  Draw: 17.0%  |  RB Bragantino win: 28.7%
+
+CA Paranaense vs EC Bahia
+  CA Paranaense win: 36.1%  |  Draw: 28.0%  |  EC Bahia win: 36.0%
+
+RB Bragantino vs Mirassol FC
+  RB Bragantino win: 39.1%  |  Draw: 26.0%  |  Mirassol FC win: 34.9%
+
+SC Internacional vs SC Corinthians Paulista
+  SC Internacional win: 43.3%  |  Draw: 23.4%  |  SC Corinthians Paulista win: 33.3%
+
+Clube do Remo vs Grêmio FBPA
+  Clube do Remo win: 36.7%  |  Draw: 27.6%  |  Grêmio FBPA win: 35.8%
+
+EC Vitória vs Chapecoense AF
+  EC Vitória win: 38.5%  |  Draw: 26.4%  |  Chapecoense AF win: 35.1%
+
+Botafogo FR vs CR Vasco da Gama
+  Botafogo FR win: 38.0%  |  Draw: 26.7%  |  CR Vasco da Gama win: 35.3%
+
+Cruzeiro EC vs São Paulo FC
+  Cruzeiro EC win: 47.0%  |  Draw: 21.2%  |  São Paulo FC win: 31.8%
+
+Santos FC vs CR Flamengo
+  Santos FC win: 37.1%  |  Draw: 27.3%  |  CR Flamengo win: 35.6%
+
+CA Paranaense vs CA Mineiro
+  CA Paranaense win: 40.8%  |  Draw: 24.9%  |  CA Mineiro win: 34.2%
+
+Fluminense FC vs Coritiba FBC
+  Fluminense FC win: 43.9%  |  Draw: 23.1%  |  Coritiba FBC win: 33.0%
+
+SE Palmeiras vs EC Bahia
+  SE Palmeiras win: 35.2%  |  Draw: 26.5%  |  EC Bahia win: 38.3%
+
+CR Vasco da Gama vs Clube do Remo
+  CR Vasco da Gama win: 43.5%  |  Draw: 23.3%  |  Clube do Remo win: 33.2%
+
+São Paulo FC vs EC Vitória
+  São Paulo FC win: 43.4%  |  Draw: 23.4%  |  EC Vitória win: 33.2%
+
+CA Mineiro vs Santos FC
+  CA Mineiro win: 38.2%  |  Draw: 26.6%  |  Santos FC win: 35.2%
+
+CR Flamengo vs Fluminense FC
+  CR Flamengo win: 42.5%  |  Draw: 23.9%  |  Fluminense FC win: 33.6%
+
+Grêmio FBPA vs SC Internacional
+  Grêmio FBPA win: 42.9%  |  Draw: 23.7%  |  SC Internacional win: 33.4%
+
+SE Palmeiras vs SC Corinthians Paulista
+  SE Palmeiras win: 47.9%  |  Draw: 20.7%  |  SC Corinthians Paulista win: 31.4%
+
+EC Bahia vs Mirassol FC
+  EC Bahia win: 51.0%  |  Draw: 18.8%  |  Mirassol FC win: 30.1%
+
+Coritiba FBC vs Botafogo FR
+  Coritiba FBC win: 51.4%  |  Draw: 18.6%  |  Botafogo FR win: 30.0%
+
+Chapecoense AF vs CA Paranaense
+  Chapecoense AF win: 38.7%  |  Draw: 26.3%  |  CA Paranaense win: 35.0%
+
+RB Bragantino vs Cruzeiro EC
+  RB Bragantino win: 33.7%  |  Draw: 24.1%  |  Cruzeiro EC win: 42.2%
+
+24 upcoming match(es) from 2026-09-10 to 2026-10-15:
+
+Fenerbahçe SK vs AS Roma
+  Fenerbahçe SK win: 16.1%  |  Draw: 10.0%  |  AS Roma win: 73.9%
+
+PSV vs FK Shakhtar Donetsk
+  PSV win: 50.7%  |  Draw: 19.0%  |  FK Shakhtar Donetsk win: 30.3%
+
+FC Bayern München vs FK Bodø/Glimt
+  FC Bayern München win: 44.6%  |  Draw: 22.6%  |  FK Bodø/Glimt win: 32.8%
+
+Manchester United FC vs Sabah FK
+  Manchester United FC win: 41.4%  |  Draw: 24.6%  |  Sabah FK win: 34.0%
+
+Como 1907 vs RB Leipzig
+  Como 1907 win: 21.0%  |  Draw: 10.0%  |  RB Leipzig win: 69.0%
+
+SK Slavia Praha vs Racing Club de Lens
+  SK Slavia Praha win: 43.9%  |  Draw: 23.1%  |  Racing Club de Lens win: 33.0%
+
+Racing Club de Lens vs Sporting Clube de Portugal
+  Racing Club de Lens win: 32.8%  |  Draw: 22.7%  |  Sporting Clube de Portugal win: 44.6%
+
+Sabah FK vs SK Slavia Praha
+  Sabah FK win: 40.7%  |  Draw: 25.0%  |  SK Slavia Praha win: 34.3%
+
+FC Internazionale Milano vs Club Brugge KV
+  FC Internazionale Milano win: 50.1%  |  Draw: 19.4%  |  Club Brugge KV win: 30.5%
+
+Galatasaray SK vs FC Barcelona
+  Galatasaray SK win: 5.0%  |  Draw: 10.0%  |  FC Barcelona win: 85.0%
+
+Club Atlético de Madrid vs Manchester United FC
+  Club Atlético de Madrid win: 42.0%  |  Draw: 24.2%  |  Manchester United FC win: 33.8%
+
+Arsenal FC vs Lille OSC
+  Arsenal FC win: 84.7%  |  Draw: 10.0%  |  Lille OSC win: 5.3%
+
+Viking FK vs FC Bayern München
+  Viking FK win: 36.2%  |  Draw: 27.9%  |  FC Bayern München win: 35.9%
+
+RB Leipzig vs PSV
+  RB Leipzig win: 76.2%  |  Draw: 10.0%  |  PSV win: 13.8%
+
+Villarreal CF vs SSC Napoli
+  Villarreal CF win: 13.7%  |  Draw: 10.0%  |  SSC Napoli win: 76.3%
+
+LASK Linz vs Liverpool FC
+  LASK Linz win: 7.6%  |  Draw: 10.0%  |  Liverpool FC win: 82.4%
+
+Feyenoord Rotterdam vs Como 1907
+  Feyenoord Rotterdam win: 52.4%  |  Draw: 18.0%  |  Como 1907 win: 29.5%
+
+AS Roma vs Real Madrid CF
+  AS Roma win: 75.3%  |  Draw: 10.0%  |  Real Madrid CF win: 14.7%
+
+Manchester City FC vs Paris Saint-Germain FC
+  Manchester City FC win: 49.6%  |  Draw: 19.7%  |  Paris Saint-Germain FC win: 30.7%
+
+FK Bodø/Glimt vs Borussia Dortmund
+  FK Bodø/Glimt win: 35.4%  |  Draw: 27.0%  |  Borussia Dortmund win: 37.6%
+
+Aston Villa FC vs Fenerbahçe SK
+  Aston Villa FC win: 41.7%  |  Draw: 24.4%  |  Fenerbahçe SK win: 33.9%
+
+Real Betis Balompié vs FC Porto
+  Real Betis Balompié win: 39.9%  |  Draw: 25.5%  |  FC Porto win: 34.6%
+
+FK Shakhtar Donetsk vs PAE AEK
+  FK Shakhtar Donetsk win: 38.5%  |  Draw: 26.4%  |  PAE AEK win: 35.1%
+
+ŠK Slovan Bratislava vs VfB Stuttgart
+  ŠK Slovan Bratislava win: 19.6%  |  Draw: 10.0%  |  VfB Stuttgart win: 70.4%
