@@ -10,7 +10,7 @@ This file contains pure math/logic — no file I/O, no CLI. That keeps it
 testable and reusable on its own.
 """
 
-HOME_ADVANTAGE = 60  # rating points added to the home team before calculating
+HOME_ADVANTAGE = 30  # rating points added to the home team before calculating
 K_FACTOR = 30         # how much a single result can move a rating
 
 
