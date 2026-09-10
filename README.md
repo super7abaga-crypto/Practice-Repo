@@ -1,1 +1,177 @@
-# Practice-Repo
+<div align="center">
+
+<img src="./assets/terminal.svg" alt="Terminal card: whoami, stack, commit and repo totals, and a contribution streak meter, all read from the live GitHub API" width="100%">
+
+</div>
+
+## About me
+
+- i think i know more than i did yesterday **(sacrificed some hours of sleep though)**
+- Based in Nigeria
+
+<br/>
+
+## Skyline
+
+Every repository I own is a building: height is commits on the default branch,
+footprint is size on disk, a lit facade means I pushed to it in the last 30 days.
+
+<div align="center">
+
+<img src="./assets/city.svg" alt="Isometric skyline: one building per repository, ranked by commit count, with lit facades on the repos pushed in the last 30 days" width="100%">
+
+</div>
+
+<br/>
+
+## Contribution Calendar
+
+Some days of contributions, one cell per day. The four shades are the quartiles of my
+own active days rather than fractions of the busiest one
+
+<div align="center">
+
+<img src="./assets/calendar.svg" alt="Contribution calendar: 53 weeks by 7 days, shaded in four bands by daily contribution count, with the numeric range of each band printed in the legend" width="100%">
+
+</div>
+
+<br/>
+
+## Languages and activity
+
+<div align="center">
+
+<img src="./assets/languages.svg" alt="Language share by tracked bytes across every non-fork repository" width="49%">
+<img src="./assets/activity.svg" alt="Daily contribution counts over the last 30 days, with the change against the prior 30" width="49%">
+
+</div>
+
+<br/>
+
+## Collaboration and rhythm
+
+<div align="center">
+
+<img src="./assets/collab.svg" alt="Collaboration card: pull requests, reviews and issues ranked as horizontal bars, with the 30-day movement of each and the collaborative share of all contributions" width="49%">
+<img src="./assets/rhythm.svg" alt="Commit rhythm: a 7 by 24 heatmap of commits by day of week and hour of day, sampled from recent default-branch history" width="49%">
+
+</div>
+
+<br/>
+
+## Years and drift
+
+<div align="center">
+
+<img src="./assets/years.svg" alt="Contributions by year and month: one row per year, twelve monthly cells shaded in four bands by monthly contribution count, with each year's total in a column at the right" width="49%">
+<img src="./assets/drift.svg" alt="Language drift: a dumbbell per language, a hollow dot for its share of tracked bytes a month ago and a filled dot for its share now, with the change in percentage points at the right" width="49%">
+
+</div>
+
+<br/>
+
+## Featured projects
+
+<div align="center">
+
+| Project | What it is |
+|---|---|
+| 🐍 **[python-study](https://github.com/Daboggieman/python-study)** | Python experiments and learning projects (extremely detailed)|
+
+</div>
+
+<br/>
+
+## Stack
+
+```console
+$ cat stack.txt
+languages  Python 
+```
+
+<br/>
+
+## Contribution snake
+
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/Daboggieman/Daboggieman/output/github-contribution-grid-snake-dark.svg" alt="A snake eating this year's contribution graph"/>
+
+</div>
+
+<br/>
+
+<details>
+<summary>Open the table view</summary>
+
+<!-- cards:table:start -->
+
+| Right now | Reading |
+|---|---|
+| Focus | o-o · Python · pushed 6 hours ago · 26 contributions this week |
+| Last 7 days | 26 contributions |
+
+| Language | Share | Tracked size |
+|---|---:|---:|
+| Python | 42.5% | 2.6 MB |
+| Other | 0.7% | 41.8 kB |
+
+| Metric | Last 365 days | Change |
+|---|---:|---:|
+| Contributions | 365 | — |
+| Commits | 310 | — |
+| Pull requests | 37 | — |
+| Issues | 0 | — |
+| Reviews | 0 | — |
+| Current streak | 0 days | — |
+| Longest streak | 9 days | — |
+| Repositories | 19 | — |
+| Stars earned | 10 | — |
+| Followers | 10 | — |
+| Collaborative acts | 37 (10.1% of all) | — |
+
+| Calendar | Value |
+|---|---:|
+| Busiest day | 3 Sep 2026 (36 contributions) |
+| Days with nothing | 295 of 369 days |
+| Days with something | 74 |
+
+| Commit rhythm | Value |
+|---|---:|
+| Busiest slot | Thu 18:00–18:59 (15 commits) |
+| Sample | 298 commits, 14 Mar 2025 to 8 Sep 2026 |
+| Weekend work | 19% of the sample |
+| Nights, 22:00–06:00 | 16% of the sample |
+| Clock | UTC — every stamp in the sample came back without an offset |
+
+| Year | Contributions | Active days | Busiest month |
+|---|---:|---:|---|
+| 2023 | 1 | 1 | Aug (1) |
+| 2024 | 0 | 0 | Jan (0) |
+| 2025 | 294 | 41 | Jun (147) |
+| **2026** | 339 | 66 | Aug (142) |
+
+<sub>The account opened 12 August 2023, so anything before that is absent rather than quiet.</sub>
+
+| Building | Commits | Size | Stars | Last push | State | Access |
+|---|---:|---:|---:|---|---|---|
+| [python-study](https://github.com/Daboggieman/python-study) | 71 | 342.0 kB | 2 | 4 Sep 2026 | occupied | public |
+| RYLA-2025 | 66 | 23.2 MB | 0 | 12 Jul 2025 | dormant | private |
+
+<sub>Building height is commits on the default branch, footprint is repo size, and a lit facade means pushed within 30 days. Private repositories are listed for their activity only — they are not linked, because the link would 404 for everyone but me.</sub>
+
+<sub>Generated by <code>./cmd/cards</code> on 10 September 2026. Includes 10 private repositories, counted for activity but not linked.</sub>
+
+<!-- cards:table:end -->
+
+</details>
+
+<br/>
+
+## Connect
+
+<div align="center">
+
+[![GitHub](https://img.shields.io/badge/GitHub-0D1117?style=flat-square&logo=github&logoColor=3FB950)](https://github.com/Practice-Repo)
+
+</div>
