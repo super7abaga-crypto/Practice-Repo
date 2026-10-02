@@ -1,0 +1,41 @@
+{
+  "users": {
+    "egnf": {
+      "name": "Lady",
+      "phone": "081",
+      "email": "egnf",
+      "passHash": "$2a$10$Zq7QPyIN4hy7p6NifyyTOeCr7WnJQBqthYGC5ByGTqxTE08eDv7g6"
+    }
+  },
+  "orders": [
+    {
+      "id": "FM33988694",
+      "date": "2026-10-02T09:39:48.694Z",
+      "items": [
+        {
+          "name": "Perfumes (Perfume 100ml)",
+          "qty": 110,
+          "price": 14000,
+          "note": ""
+        }
+      ],
+      "subtotal": 1540000,
+      "deliveryFee": 800,
+      "total": 1540800,
+      "address": "cd",
+      "phone": "085",
+      "city": "Otukpo, Benue State",
+      "payMethod": "delivery",
+      "paymentDetail": {},
+      "status": "Awaiting delivery — pay on arrival",
+      "user": "egnf"
+    }
+  ],
+  "storeSms": [
+    {
+      "id": "FM33988694",
+      "text": "New order FM33988694 — ₦1,540,800. 110x Perfumes (Perfume 100ml). Deliver to: cd, Otukpo, Benue State. Customer: 085. Pay on delivery.",
+      "date": "2026-10-02T09:39:48.694Z"
+    }
+  ]
+}
