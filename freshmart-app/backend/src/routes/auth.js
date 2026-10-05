@@ -16,13 +16,13 @@ router.post("/signup", async (req, res) => {
   if(passwordConfirm !== undefined && password !== passwordConfirm){
     return res.status(400).json({ error: "Passwords don't match. Please re-enter them." });
   }
-  if(db.getUserByEmail(email)){
+  if(await db.getUserByEmail(email)){
     return res.status(409).json({ error: "An account with that email already exists — try signing in instead." });
   }
 
   const passHash = await bcrypt.hash(password, 10);
   const user = { name, phone, email, passHash };
-  db.saveUser(user);
+  await db.saveUser(user);
 
   const token = signToken(user);
   setAuthCookie(res, token);
@@ -34,7 +34,7 @@ router.post("/login", async (req, res) => {
   const email = (rawEmail || "").trim().toLowerCase();
   if(!email || !password) return res.status(400).json({ error: "Please fill in email and password." });
 
-  const user = db.getUserByEmail(email);
+  const user = await db.getUserByEmail(email);
   if(!user) return res.status(401).json({ error: "Email or password is incorrect." });
 
   const ok = await bcrypt.compare(password, user.passHash);
@@ -59,9 +59,9 @@ router.get("/me", (req, res) => {
 // Safe public lookup used only to greet a returning user by name before
 // they type their password (the "Welcome back" quick sign-in screen).
 // Deliberately returns name only — never the password hash.
-router.get("/lookup/:email", (req, res) => {
+router.get("/lookup/:email", async (req, res) => {
   const email = (req.params.email || "").trim().toLowerCase();
-  const user = db.getUserByEmail(email);
+  const user = await db.getUserByEmail(email);
   if(!user) return res.status(404).json({ error: "No account with that email." });
   res.json({ name: user.name, email: user.email });
 });

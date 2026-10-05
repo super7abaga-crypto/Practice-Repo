@@ -1,8 +1,11 @@
 "use strict";
+require("dotenv").config(); // loads a local .env file if present; harmless if it's not
+
 const path = require("path");
 const express = require("express");
 const cookieParser = require("cookie-parser");
 
+const db = require("./src/db");
 const { optionalAuth } = require("./src/auth");
 const authRoutes = require("./src/routes/auth");
 const productRoutes = require("./src/routes/products");
@@ -30,6 +33,15 @@ app.get("*", (req, res, next) => {
   res.sendFile(path.join(FRONTEND_DIR, "index.html"));
 });
 
-app.listen(PORT, () => {
-  console.log(`Fatoke Market backend running at http://localhost:${PORT}`);
+async function start(){
+  await db.init(); // creates tables on first run when using Postgres; no-op for the file store
+  app.listen(PORT, () => {
+    const mode = process.env.DATABASE_URL ? "Postgres" : "local JSON file";
+    console.log(`Fatoke Market backend running at http://localhost:${PORT} (data store: ${mode})`);
+  });
+}
+
+start().catch(err => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
 });

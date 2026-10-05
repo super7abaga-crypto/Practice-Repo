@@ -8,8 +8,8 @@ const router = express.Router();
 // footer link can show it easily. In a real deployment this must be
 // restricted to store staff (an admin login, a role check, etc.) — it's
 // the store's own order feed, not something customers should see.
-router.get("/notifications", (req, res) => {
-  res.json({ notifications: db.getStoreSms() });
+router.get("/notifications", async (req, res) => {
+  res.json({ notifications: await db.getStoreSms() });
 });
 
 module.exports = router;

@@ -6,7 +6,7 @@ const { requireAuth } = require("../auth");
 
 const router = express.Router();
 
-router.post("/", requireAuth, (req, res) => {
+router.post("/", requireAuth, async (req, res) => {
   const { items, address, phone, city, payMethod, paymentDetail } = req.body || {};
 
   if(!Array.isArray(items) || items.length === 0){
@@ -54,20 +54,20 @@ router.post("/", requireAuth, (req, res) => {
     user: req.user.email,
   };
 
-  db.addOrder(order);
+  await db.addOrder(order);
 
   // Simulated store SMS notification — see routes/store.js for the real-world note.
   const itemSummary = lines.map(l => l.qty + "x " + l.name).join(", ");
   const payLine = payMethod === "before" ? "PAID (before delivery)" : "Pay on delivery";
   const text = `New order ${order.id} — ₦${total.toLocaleString("en-NG")}. ${itemSummary}. `
     + `Deliver to: ${address}, ${city || ""}. Customer: ${phone}. ${payLine}.`;
-  db.addStoreSms({ id: order.id, text, date: order.date });
+  await db.addStoreSms({ id: order.id, text, date: order.date });
 
   res.json({ order });
 });
 
-router.get("/mine", requireAuth, (req, res) => {
-  res.json({ orders: db.getOrdersForUser(req.user.email) });
+router.get("/mine", requireAuth, async (req, res) => {
+  res.json({ orders: await db.getOrdersForUser(req.user.email) });
 });
 
 module.exports = router;

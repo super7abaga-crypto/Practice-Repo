@@ -92,24 +92,68 @@ file's contents with:
 - **Sessions** use a JWT stored in an `httpOnly` cookie, so the token can't
   be read or stolen by JavaScript running on the page. `backend/src/auth.js`
   is where that's signed, verified, and attached to each request.
-- **`backend/data/db.json`** is a flat file, not a real database — good
-  enough to run and develop against with zero setup. Swapping it for
-  Postgres, MySQL, or MongoDB later only means rewriting `backend/src/db.js`;
-  the routes that call it (`getUsers`, `saveUser`, `addOrder`, etc.) would
-  stay the same.
+- **The database is swappable without touching any route.** `backend/src/db.js`
+  picks one of two implementations based on whether `DATABASE_URL` is set:
+  `db.file.js` (a flat JSON file, zero setup, used for local development)
+  or `db.postgres.js` (real Postgres, used automatically once a connection
+  string is configured — exactly what happens on Render). Every route calls
+  the same functions (`getUserByEmail`, `saveUser`, `addOrder`, etc.)
+  either way, so switching modes — or moving to a different database later
+  — never means editing `routes/*.js`.
+
+## Deploying to Render
+
+This project includes `render.yaml`, which tells Render to create two
+things together: the backend as a Web Service, and a free managed Postgres
+database for it to use. Once deployed this way, `DATABASE_URL` is set
+automatically and the app switches from the local JSON file to real
+Postgres on its own — nothing in the code needs to change.
+
+**Steps:**
+1. Push this project to a GitHub repository (Render deploys from a repo,
+   not a zip upload).
+2. In the [Render dashboard](https://dashboard.render.com), click
+   **New +** → **Blueprint**, and point it at that repository.
+3. Render reads `render.yaml` and sets up both the web service and the
+   database automatically, including generating a `JWT_SECRET` for you.
+4. Once it finishes deploying, open the URL Render gives you — that's the
+   live site.
+
+**Prefer to set it up by hand instead of using the Blueprint?**
+1. Create a new **PostgreSQL** instance on Render (free tier is fine to start).
+   Copy its **Internal Connection String**.
+2. Create a new **Web Service**, pointed at this repo, with:
+   - Root directory: `backend`
+   - Build command: `npm install`
+   - Start command: `npm start`
+3. Under that service's **Environment** tab, add:
+   - `DATABASE_URL` → the connection string from step 1
+   - `JWT_SECRET` → any long random string (Render can generate one for you)
+4. Deploy.
+
+**Why not Vercel?** Vercel is built for short-lived serverless functions,
+not a long-running server — this project keeps a persistent Express
+process and a session cookie flow that fits Render's model much better.
+If you specifically want this on Vercel, the backend would need to be
+restructured into serverless API routes, which is a bigger rewrite than a
+deployment config change.
 
 ## Known limitations, going into production
 
-- `JWT_SECRET` in `backend/src/auth.js` falls back to a dev value — set a
-  real one as an environment variable before deploying anywhere public.
-- The cookie is not marked `secure`, since this runs over plain HTTP
-  locally. That should be turned on once this is served over HTTPS.
+- `JWT_SECRET` falls back to a dev value when no environment variable is
+  set — the Render Blueprint generates a real one automatically; if you
+  set things up by hand, make sure to set your own.
+- The session cookie is not marked `secure`, since local development runs
+  over plain HTTP. Render serves everything over HTTPS by default, but if
+  you deploy elsewhere without HTTPS, browsers may not send the cookie
+  back reliably.
 - `GET /api/store/notifications` has no access control in this demo, so
   anyone with the URL can see the store's order feed. Before going live,
   put real store-staff authentication in front of it.
-- A flat JSON file doesn't handle concurrent writes safely at real scale —
-  fine for development and small use, but a proper database is the right
-  move before this handles real traffic.
+- The local JSON-file database (used only when `DATABASE_URL` isn't set)
+  doesn't handle concurrent writes safely — fine for development, but
+  that's exactly why Postgres takes over automatically once it's
+  configured, as it is on Render.
 
 ## Making future changes
 
