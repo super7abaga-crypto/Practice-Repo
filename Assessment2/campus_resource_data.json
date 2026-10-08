@@ -1,0 +1,58 @@
+{
+  "resources": [
+    {
+      "id": "R001",
+      "name": "Laptop",
+      "category": "Electronics",
+      "total": 10,
+      "available": 10
+    },
+    {
+      "id": "R002",
+      "name": "Keyboard",
+      "category": "Accessories",
+      "total": 5,
+      "available": 4
+    },
+    {
+      "id": "R003",
+      "name": "Headset",
+      "category": "Accessories",
+      "total": 3,
+      "available": 0
+    },
+    {
+      "id": "R004",
+      "name": "Earpods",
+      "category": "Accessories",
+      "total": 6,
+      "available": 6
+    }
+  ],
+  "borrow_records": [
+    {
+      "fellow": "F001",
+      "resource": "R003",
+      "qty": 3,
+      "time": "2026-10-08 11:43"
+    },
+    {
+      "fellow": "F002",
+      "resource": "R002",
+      "qty": 3,
+      "time": "2026-10-08 12:19"
+    },
+    {
+      "fellow": "F002",
+      "resource": "R002",
+      "qty": 1,
+      "time": "2026-10-08 16:43"
+    },
+    {
+      "fellow": "F002",
+      "resource": "R002",
+      "qty": -3,
+      "time": "2026-10-08 16:54"
+    }
+  ]
+}

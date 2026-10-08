@@ -1,0 +1,13 @@
+test_add_resource_and_duplicates (test_campus_resource_management.Tests.test_add_resource_and_duplicates) ... ok
+test_every_borrow_and_return_is_logged (test_campus_resource_management.Tests.test_every_borrow_and_return_is_logged) ... ok
+test_quantity_parsing (test_campus_resource_management.Tests.test_quantity_parsing) ... ok
+test_rejections_do_not_change_state (test_campus_resource_management.Tests.test_rejections_do_not_change_state) ... ok
+test_report_numbers_and_ties (test_campus_resource_management.Tests.test_report_numbers_and_ties) ... ok
+test_required_sequence (test_campus_resource_management.Tests.test_required_sequence) ... ok
+test_save_and_load (test_campus_resource_management.Tests.test_save_and_load) ... ok
+test_search_and_filter (test_campus_resource_management.Tests.test_search_and_filter) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.005s
+
+OK

@@ -1,0 +1,25 @@
+1. F001 borrows 2 laptops
+   OK: Ada borrowed 2 Laptop(s). Available: 8.
+   Laptop available = 8
+2. F002 borrows 3 keyboards
+   OK: John borrowed 3 Keyboard(s). Available: 2.
+   Keyboard available = 2
+3. F001 returns 1 laptop
+   OK: Ada returned 1 Laptop(s). Available: 9.
+   Laptop available = 9
+4. F003 requests 4 headsets
+   REJECTED: Cannot lend 4 Headset(s): only 3 available.
+   Headset available = 3
+5. F002 tries to return 4 keyboards
+   REJECTED: Cannot return 4 Keyboard(s): John has only 3 on loan.
+   Keyboard available = 2
+6. Search for 'LAPtop'
+  ID    Name              Category       Total  Avail
+  R001  Laptop            Electronics       10      9
+7. Report
+=== INVENTORY REPORT ===
+Total units:      18
+Available units:  14
+Borrowed units:   4
+Low stock (fewer than 3 available): Keyboard (2)
+Most borrowed: Keyboard - 3 unit(s)
