@@ -287,3 +287,126 @@ def test_cli_commands_still_operate():
     assert help_out.returncode == 0
     for command in ("predict", "record", "ratings", "sync", "backfill", "upcoming"):
         assert command in help_out.stdout
+
+
+# ==========================================================================
+# Round 3: authentication
+# ==========================================================================
+
+import base64 as _b64
+
+
+def _basic(user, password):
+    return "Basic " + _b64.b64encode(f"{user}:{password}".encode()).decode()
+
+
+PROTECTED = ["/", "/styles.css", "/app.js", "/api/health", "/api/ratings"]
+
+
+def test_auth_blocks_every_route_without_credentials(client, monkeypatch):
+    monkeypatch.setenv("PREVIEW_USER", "reviewer")
+    monkeypatch.setenv("PREVIEW_PASS", "s3cret-pass")
+    for path in PROTECTED:
+        r = client.get(path)
+        assert r.status_code == 401, f"{path} was not protected"
+        assert "basic" in r.headers.get("www-authenticate", "").lower()
+        assert "s3cret-pass" not in r.text
+
+
+def test_auth_allows_every_route_with_correct_credentials(client, monkeypatch):
+    monkeypatch.setenv("PREVIEW_USER", "reviewer")
+    monkeypatch.setenv("PREVIEW_PASS", "s3cret-pass")
+    headers = {"Authorization": _basic("reviewer", "s3cret-pass")}
+    for path in PROTECTED:
+        r = client.get(path, headers=headers)
+        assert r.status_code == 200, f"{path} rejected valid credentials"
+
+
+def test_auth_rejects_wrong_password_and_wrong_user(client, monkeypatch):
+    monkeypatch.setenv("PREVIEW_USER", "reviewer")
+    monkeypatch.setenv("PREVIEW_PASS", "s3cret-pass")
+    for user, pw in [("reviewer", "wrong"), ("intruder", "s3cret-pass"), ("", "")]:
+        r = client.get("/api/ratings", headers={"Authorization": _basic(user, pw)})
+        assert r.status_code == 401
+
+
+def test_credentials_never_appear_in_any_response(client, monkeypatch):
+    monkeypatch.setenv("PREVIEW_USER", "reviewer")
+    monkeypatch.setenv("PREVIEW_PASS", "s3cret-pass")
+    headers = {"Authorization": _basic("reviewer", "s3cret-pass")}
+    for path in PROTECTED + ["/api/predict?home=A&away=B"]:
+        r = client.get(path, headers=headers)
+        blob = r.text + str(dict(r.headers))
+        assert "s3cret-pass" not in blob, f"password leaked in {path}"
+        assert _b64.b64encode(b"reviewer:s3cret-pass").decode() not in blob
+
+
+def test_local_mode_needs_no_credentials(client, monkeypatch):
+    monkeypatch.delenv("PREVIEW_USER", raising=False)
+    monkeypatch.delenv("PREVIEW_PASS", raising=False)
+    assert client.get("/api/health").status_code == 200
+
+
+# ==========================================================================
+# Round 3: deployment storage (import-time behaviour, so subprocesses)
+# ==========================================================================
+
+import json as _json
+import subprocess as _sp
+
+
+def _run(code, extra_env):
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("PREVIEW_USER", "PREVIEW_PASS", "RATINGS_FILE",
+                        "PREVIEW_SEED", "PREVIEW_ENFORCE_AUTH")}
+    env.update(extra_env)
+    return _sp.run([sys.executable, "-c", code], cwd=str(BASE), env=env,
+                   capture_output=True, text=True, timeout=120)
+
+
+def test_ratings_file_env_override_is_respected(tmp_path):
+    target = tmp_path / "custom_ratings.json"
+    target.write_text(_json.dumps({"Custom FC": 1620}))
+    code = ("import json, serve;"
+            "print(json.dumps({'path': serve.storage.RATINGS_FILE,"
+            "'teams': serve.load_ratings()}))")
+    r = _run(code, {"RATINGS_FILE": str(target)})
+    assert r.returncode == 0, r.stderr
+    out = _json.loads(r.stdout.strip().splitlines()[-1])
+    assert out["path"] == str(target)
+    assert out["teams"] == {"Custom FC": 1620}
+
+
+def test_seeds_from_snapshot_when_ratings_file_is_absent(tmp_path):
+    target = tmp_path / "fresh" / "ratings.json"
+    assert not target.exists()
+    code = "import json, serve; print(json.dumps({'seeded': serve.SEEDED_ON_BOOT," \
+           "'count': len(serve.load_ratings())}))"
+    r = _run(code, {"RATINGS_FILE": str(target)})
+    assert r.returncode == 0, r.stderr
+    out = _json.loads(r.stdout.strip().splitlines()[-1])
+    assert target.exists(), "snapshot was not copied into place"
+    assert out["seeded"] is True
+    assert out["count"] > 0
+
+
+def test_seeding_can_be_disabled(tmp_path):
+    target = tmp_path / "unseeded" / "ratings.json"
+    code = "import json, serve; print(json.dumps({'count': len(serve.load_ratings())}))"
+    r = _run(code, {"RATINGS_FILE": str(target), "PREVIEW_SEED": "0"})
+    assert r.returncode == 0, r.stderr
+    assert _json.loads(r.stdout.strip().splitlines()[-1])["count"] == 0
+    assert not target.exists()
+
+
+def test_enforce_auth_fails_closed_without_credentials():
+    r = _run("import serve", {"PREVIEW_ENFORCE_AUTH": "1"})
+    assert r.returncode != 0, "started unauthenticated despite ENFORCE_AUTH=1"
+    assert "Refusing to start" in (r.stderr + r.stdout)
+
+
+def test_enforce_auth_starts_when_credentials_present():
+    r = _run("import serve; print('started')",
+             {"PREVIEW_ENFORCE_AUTH": "1", "PREVIEW_USER": "u", "PREVIEW_PASS": "p"})
+    assert r.returncode == 0, r.stderr
+    assert "started" in r.stdout
