@@ -410,3 +410,33 @@ def test_enforce_auth_starts_when_credentials_present():
              {"PREVIEW_ENFORCE_AUTH": "1", "PREVIEW_USER": "u", "PREVIEW_PASS": "p"})
     assert r.returncode == 0, r.stderr
     assert "started" in r.stdout
+
+
+# ==========================================================================
+# Round 3: dependency completeness (this caught a real deploy failure)
+# ==========================================================================
+
+import ast as _ast
+
+
+def test_requirements_web_covers_every_runtime_import():
+    """Every third-party module the served code imports must be declared.
+
+    A missing 'requests' here crashed the first Render deploy: the build
+    succeeded, then the app died on import. This keeps that from recurring.
+    """
+    local = {"serve", "elo", "storage", "live_data", "main"}
+    stdlib = set(sys.stdlib_module_names)
+    found = set()
+    for name in ("serve.py", "elo.py", "storage.py", "live_data.py"):
+        tree = _ast.parse((BASE / name).read_text())
+        for node in _ast.walk(tree):
+            if isinstance(node, _ast.Import):
+                for alias in node.names:
+                    found.add(alias.name.split(".")[0])
+            elif isinstance(node, _ast.ImportFrom) and node.level == 0 and node.module:
+                found.add(node.module.split(".")[0])
+    third_party = {m for m in found if m not in stdlib and m not in local}
+    declared = (BASE / "requirements-web.txt").read_text().lower()
+    missing = sorted(m for m in third_party if m.lower() not in declared)
+    assert not missing, f"requirements-web.txt is missing: {missing}"
