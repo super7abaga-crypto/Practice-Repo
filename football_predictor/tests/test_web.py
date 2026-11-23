@@ -106,3 +106,184 @@ def test_index_is_served(client):
 def test_static_assets_are_served(client):
     for path in ("/styles.css", "/app.js"):
         assert client.get(path).status_code == 200
+
+
+# ==========================================================================
+# Round 2 remediation tests
+# ==========================================================================
+
+import subprocess  # noqa: E402
+
+import storage  # noqa: E402
+
+
+def test_importing_adapter_does_not_change_working_directory(tmp_path):
+    """Regression: serve.py used to call os.chdir() at import time.
+
+    Importing the module must leave the caller's cwd exactly as it was, no
+    matter where the import happens from.
+    """
+    script = (
+        "import os, sys;"
+        f"sys.path.insert(0, {str(BASE)!r});"
+        "before = os.getcwd();"
+        "import serve;"
+        "after = os.getcwd();"
+        "print('SAME' if before == after else f'CHANGED {before} -> {after}')"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "SAME"
+
+
+def test_adapter_reads_ratings_next_to_itself(tmp_path):
+    """The absolute ratings path must point at football_predictor/ratings.json."""
+    import serve
+
+    assert Path(serve.storage.RATINGS_FILE) == BASE / "ratings.json"
+    assert Path(serve.RATINGS_PATH).is_absolute()
+
+
+def test_missing_ratings_file_yields_empty_state(client, monkeypatch):
+    """No ratings.json is a valid state, not a crash."""
+    monkeypatch.setattr(storage, "RATINGS_FILE", str(BASE / "does-not-exist.json"))
+
+    body = client.get("/api/ratings").json()
+    assert body["count"] == 0
+    assert body["teams"] == []
+    assert body["min"] is None and body["max"] is None
+    assert client.get("/api/health").json()["ratings_count"] == 0
+
+    # prediction still works, using the engine's default rating
+    pred = client.get("/api/predict", params={"home": "A", "away": "B"}).json()
+    assert pred["home_rating"] == storage.DEFAULT_RATING
+    assert pred["home_is_unrated"] is True
+
+
+@pytest.mark.parametrize("code", ["PL", "PD", "BL1", "SA", "FL1"])
+def test_supported_competition_codes_are_accepted(client, monkeypatch, code):
+    monkeypatch.setenv("FOOTBALL_DATA_API_KEY", "test-key-not-real")
+
+    import serve
+
+    calls = []
+
+    def fake_fetch(key, competition, date_from=None, date_to=None):
+        calls.append(competition)
+        return []
+
+    monkeypatch.setattr(serve, "fetch_matches", fake_fetch)
+
+    r = client.get("/api/matches", params={"competition": code})
+    assert r.status_code == 200
+    assert r.json()["competition"] == code
+    assert calls == [code]          # exactly one upstream call, with this code
+
+
+@pytest.mark.parametrize("bad", ["XX", "pl", "ZZZ", "EPL", "1234", "P"])
+def test_invalid_competition_codes_rejected_without_upstream_call(
+    client, monkeypatch, bad
+):
+    """422, and the upstream client must never be touched."""
+    monkeypatch.setenv("FOOTBALL_DATA_API_KEY", "test-key-not-real")
+
+    import serve
+
+    calls = []
+
+    def fake_fetch(*args, **kwargs):
+        calls.append(args)
+        return []
+
+    monkeypatch.setattr(serve, "fetch_matches", fake_fetch)
+
+    r = client.get("/api/matches", params={"competition": bad})
+    assert r.status_code == 422
+    assert calls == []              # no upstream request for an invalid code
+
+
+def test_upstream_fixture_service_unavailable(client, monkeypatch):
+    monkeypatch.setenv("FOOTBALL_DATA_API_KEY", "test-key-not-real")
+
+    import serve
+
+    def boom(*args, **kwargs):
+        raise ConnectionError("football-data.org is unreachable")
+
+    monkeypatch.setattr(serve, "fetch_matches", boom)
+
+    r = client.get("/api/matches", params={"competition": "PL"})
+    assert r.status_code == 502
+    detail = r.json()["detail"]
+    assert detail["code"] == "upstream_error"
+    assert "unreachable" in detail["message"]
+
+
+def test_api_key_is_never_returned(client, monkeypatch):
+    """The key may only travel outbound as a header, never in a response body."""
+    secret = "SUPER-SECRET-KEY-abc123"
+    monkeypatch.setenv("FOOTBALL_DATA_API_KEY", secret)
+
+    import serve
+
+    monkeypatch.setattr(serve, "fetch_matches", lambda *a, **k: [])
+
+    bodies = [
+        client.get("/api/health").text,
+        client.get("/api/ratings").text,
+        client.get("/api/predict", params={"home": "A", "away": "B"}).text,
+        client.get("/api/matches", params={"competition": "PL"}).text,
+        client.get("/").text,
+        client.get("/app.js").text,
+    ]
+    for body in bodies:
+        assert secret not in body
+
+
+def test_error_message_redacts_api_key(client, monkeypatch):
+    """If a client library ever echoes the key in an exception, strip it."""
+    secret = "LEAKY-KEY-xyz789"
+    monkeypatch.setenv("FOOTBALL_DATA_API_KEY", secret)
+
+    import serve
+
+    def leaky(*args, **kwargs):
+        raise RuntimeError(f"401 for token {secret}")
+
+    monkeypatch.setattr(serve, "fetch_matches", leaky)
+
+    body = client.get("/api/matches", params={"competition": "PL"}).text
+    assert secret not in body
+    assert "***" in body
+
+
+def test_cli_commands_still_operate():
+    """The CLI must keep working exactly as before the web layer existed."""
+    env = dict(os.environ)
+    env.pop("FOOTBALL_DATA_API_KEY", None)
+
+    ratings = subprocess.run(
+        [sys.executable, "main.py", "ratings"],
+        cwd=BASE, capture_output=True, text=True, env=env,
+    )
+    assert ratings.returncode == 0, ratings.stderr
+
+    predict = subprocess.run(
+        [sys.executable, "main.py", "predict", "Arsenal", "Chelsea"],
+        cwd=BASE, capture_output=True, text=True, env=env,
+    )
+    assert predict.returncode == 0, predict.stderr
+    assert "win" in predict.stdout.lower()
+
+    help_out = subprocess.run(
+        [sys.executable, "main.py", "--help"],
+        cwd=BASE, capture_output=True, text=True, env=env,
+    )
+    assert help_out.returncode == 0
+    for command in ("predict", "record", "ratings", "sync", "backfill", "upcoming"):
+        assert command in help_out.stdout

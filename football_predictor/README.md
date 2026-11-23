@@ -91,3 +91,25 @@ The fixtures view needs `FOOTBALL_DATA_API_KEY` in the environment, exactly as
 the CLI's `sync` command does. Without it the page says so instead of failing.
 
 Tests: `pytest -q`
+
+### Security boundary
+
+This adapter is for **local use**. It binds `127.0.0.1` by default and
+implements **no authentication**: anything that can reach the port can read the
+same ratings the CLI can. Do not bind it to `0.0.0.0` or publish it on a public
+URL.
+
+`FOOTBALL_DATA_API_KEY` is used only as an outbound request header. It is never
+returned in a response body, never sent to the browser (`/api/health` reports a
+boolean), and is stripped from upstream error messages if a client library ever
+echoes it.
+
+`/api/matches` accepts only `PL`, `PD`, `BL1`, `SA` and `FL1`. Any other value
+is rejected with `422` before a request is made to football-data.org.
+
+### What stays CLI-only
+
+Recording results (`main.py record`) is not exposed over HTTP, because it writes
+to `ratings.json` and therefore changes ratings. Predictions, ratings and
+fixtures are read-only. Adding a write endpoint would change the rating update
+path and needs approval first.

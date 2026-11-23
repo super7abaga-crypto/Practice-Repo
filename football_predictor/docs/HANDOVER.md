@@ -190,3 +190,78 @@ No existing functionality was removed. No prediction results or statistics were
 fabricated; all displayed values come from the engine or from real match data.
 
 Not merged into `main`. Not deployed.
+
+---
+
+# Round 2 — Remediation: adapter safety & final verification
+
+All six management items addressed. No engine file was modified; no merge or
+deployment was performed.
+
+## 1. Working-directory side effect removed
+
+`os.chdir(BASE_DIR)` is gone. The adapter now rebinds `storage.RATINGS_FILE`
+once, at import, to an absolute path (`BASE_DIR / "ratings.json"`). `storage.py`
+itself is untouched — only the module attribute that already existed is pointed
+at the right file, which replaces the cwd dependency.
+
+Consequences, both tested:
+
+- `import serve` leaves the process working directory exactly as it was.
+- ratings resolve correctly no matter where uvicorn is launched from.
+
+Proof: `test_importing_adapter_does_not_change_working_directory` imports the
+module in a subprocess whose cwd is a temp directory and asserts the cwd is
+unchanged; `test_adapter_reads_ratings_next_to_itself` asserts the bound path is
+absolute and equals `football_predictor/ratings.json`.
+
+## 2. Competition codes validated
+
+`/api/matches` now takes a `str` Enum of the five codes football-data.org's free
+tier supports: `PL`, `PD`, `BL1`, `SA`, `FL1`.
+
+- Anything else returns **422**.
+- Validation happens in FastAPI's request parsing, before the handler body, so
+  an invalid code cannot reach the upstream API. A spy in the test asserts
+  `fetch_matches` was never called.
+- Codes are case-sensitive: `pl` is rejected, matching the upstream contract.
+
+## 3. Security boundary confirmed
+
+- **Local only.** Default bind is `127.0.0.1`; nothing was deployed or exposed.
+- **No authentication**, and none is implied. Documented in the module docstring
+  and in the README: anything that can reach the port can read what the CLI can.
+- **API key containment.** The key is read from `FOOTBALL_DATA_API_KEY`, used
+  only as an outbound header, and never appears in a response. `/api/health`
+  exposes a boolean. A redaction helper strips it from upstream error text.
+  Tests assert a sentinel key is absent from every endpoint body, from `/` and
+  from `/app.js`.
+
+## 4. Strengthened verification
+
+27 tests pass (the original 9 contract tests are retained unchanged, plus 18).
+
+| Area | Test |
+| --- | --- |
+| Import purity | `test_importing_adapter_does_not_change_working_directory` |
+| Ratings path | `test_adapter_reads_ratings_next_to_itself` |
+| Missing ratings file | `test_missing_ratings_file_yields_empty_state` |
+| Valid competitions | `test_supported_competition_codes_are_accepted` (5 codes) |
+| Invalid competitions | `test_invalid_competition_codes_rejected_without_upstream_call` (6 values) |
+| Upstream unavailable | `test_upstream_fixture_service_unavailable` |
+| Key containment | `test_api_key_is_never_returned`, `test_error_message_redacts_api_key` |
+| CLI still works | `test_cli_commands_still_operate` |
+
+Browser verification after the changes: 0 console errors, 0 page errors, 0 px
+horizontal overflow at 390, 820 and 1440 px.
+
+## 5. Product limitations documented
+
+Recording results remains **CLI-only** (`python main.py record`). No write
+endpoint was added and the rating update path is unchanged. This is stated in
+the README under "What stays CLI-only".
+
+## 6. Confirmation
+
+- Engine files (`elo.py`, `storage.py`, `live_data.py`, `main.py`) are byte-identical to `main`.
+- No merge into `main`. No deployment. Branch only.

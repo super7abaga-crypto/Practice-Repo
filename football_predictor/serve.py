@@ -13,29 +13,47 @@ Nothing in elo.py, storage.py, live_data.py or main.py is modified. The CLI
 keeps working unchanged; this simply exposes the same functions over HTTP so
 a browser can use them.
 
+Working directory
+-----------------
+This module deliberately does NOT call os.chdir(). storage.RATINGS_FILE is a
+relative path, so importing this module rebinds that module attribute to an
+absolute path next to this file. Importing serve.py therefore leaves the
+process working directory untouched, and ratings are found no matter where
+uvicorn was launched from.
+
+Security boundary
+-----------------
+This adapter is intended to run locally, on 127.0.0.1, for a single user.
+It implements NO authentication and NO authorisation: anything that can reach
+the port can read the same ratings the CLI can. Do not bind it to 0.0.0.0 or
+put it behind a public URL. The football-data.org API key is read from the
+FOOTBALL_DATA_API_KEY environment variable, is only ever used as an outbound
+request header, and is never returned in a response body or sent to the
+browser (health reports a boolean only).
+
 Run:
     uvicorn serve:app --reload --port 8000
     (or: python serve.py)
-
-The API key is read from FOOTBALL_DATA_API_KEY, same variable main.py reads.
 """
 
 import os
 import sys
+from enum import Enum
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 
-# storage.RATINGS_FILE is a relative path ("ratings.json"), so the process has
-# to sit in this directory for the adapter to read the same file the CLI does.
-# This is a runtime concern of the adapter; storage.py itself is untouched.
-os.chdir(BASE_DIR)
-sys.path.insert(0, str(BASE_DIR))
+# Engine modules live next to this file. This is a sys.path change, not a
+# working-directory change, and it is what lets `import serve` work from
+# anywhere without side effects on the caller's cwd.
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 
 from fastapi import FastAPI, HTTPException, Query  # noqa: E402
 from fastapi.responses import FileResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
+import storage  # noqa: E402
 from elo import HOME_ADVANTAGE, K_FACTOR, match_probabilities  # noqa: E402
 from live_data import (  # noqa: E402
     DEFAULT_COMPETITION,
@@ -45,12 +63,38 @@ from live_data import (  # noqa: E402
 )
 from storage import DEFAULT_RATING, get_rating, load_ratings  # noqa: E402
 
+# Bind the storage module's relative filename to an absolute path once, at
+# import. storage.py itself is untouched and its logic is unchanged — this
+# only tells it where its file is, replacing the os.chdir() the previous
+# revision relied on.
+RATINGS_PATH = BASE_DIR / "ratings.json"
+storage.RATINGS_FILE = str(RATINGS_PATH)
+
 WEB_DIR = BASE_DIR / "web"
+
+
+class Competition(str, Enum):
+    """Competition codes supported by football-data.org's free tier.
+
+    Kept in step with the codes documented in live_data.py. An Enum here means
+    FastAPI rejects anything else with 422 before the handler runs, so an
+    unsupported code can never reach the upstream API.
+    """
+
+    PL = "PL"    # Premier League
+    PD = "PD"    # La Liga
+    BL1 = "BL1"  # Bundesliga
+    SA = "SA"    # Serie A
+    FL1 = "FL1"  # Ligue 1
+
 
 app = FastAPI(
     title="football_predictor web adapter",
-    description="Read-only JSON view over the existing Elo engine.",
-    version="1.0.0",
+    description=(
+        "Read-only JSON view over the existing Elo engine. Local use only; "
+        "no authentication is implemented."
+    ),
+    version="1.1.0",
 )
 
 
@@ -59,30 +103,31 @@ app = FastAPI(
 # --------------------------------------------------------------------------
 
 def _api_key() -> str | None:
-    key = os.environ.get("FOOTBALL_DATA_API_KEY")
-    return key.strip() if key else None
+    return os.environ.get("FOOTBALL_DATA_API_KEY") or None
+
+
+def _redact(text: str) -> str:
+    """Strip the API key out of any string that might be echoed to a client."""
+    key = _api_key()
+    if key and key in text:
+        return text.replace(key, "***")
+    return text
 
 
 def _lean(probs: dict, home: str, away: str) -> dict:
-    """
-    Presentation only: names whichever of the three outcomes is highest.
-
-    This does not decide anything the engine did not already decide — it
-    picks the max of the three probabilities match_probabilities() returned.
-    """
+    """Presentation only: which of the three outcomes is most likely."""
     labels = {
         "home_win": f"{home} win",
         "draw": "Draw",
         "away_win": f"{away} win",
     }
-    key = max(probs, key=probs.get)
-    ordered = sorted(probs.values(), reverse=True)
+    ranked = sorted(probs.items(), key=lambda kv: kv[1], reverse=True)
+    top, second = ranked[0], ranked[1]
     return {
-        "outcome": key,
-        "label": labels[key],
-        "probability": probs[key],
-        # how far ahead the favourite is of the runner-up, in percentage points
-        "margin_over_next": ordered[0] - ordered[1],
+        "outcome": top[0],
+        "label": labels[top[0]],
+        "probability": round(top[1], 4),
+        "margin_over_next": round(top[1] - second[1], 4),
     }
 
 
@@ -92,10 +137,10 @@ def _lean(probs: dict, home: str, away: str) -> dict:
 
 @app.get("/api/health")
 def health():
-    ratings = load_ratings()
+    data = load_ratings()
     return {
         "status": "ok",
-        "ratings_count": len(ratings),
+        "ratings_count": len(data),
         "api_key_configured": _api_key() is not None,
         "default_competition": DEFAULT_COMPETITION,
         "engine": {
@@ -109,14 +154,16 @@ def health():
 @app.get("/api/ratings")
 def ratings():
     data = load_ratings()
-    teams = [{"team": t, "rating": r} for t, r in data.items()]
-    teams.sort(key=lambda x: x["rating"], reverse=True)
-    values = [t["rating"] for t in teams]
+    teams = sorted(
+        ({"team": t, "rating": r} for t, r in data.items()),
+        key=lambda x: x["rating"],
+        reverse=True,
+    )
     return {
         "count": len(teams),
         "teams": teams,
-        "min": min(values) if values else None,
-        "max": max(values) if values else None,
+        "min": min((t["rating"] for t in teams), default=None),
+        "max": max((t["rating"] for t in teams), default=None),
         "default_rating": DEFAULT_RATING,
     }
 
@@ -127,25 +174,26 @@ def predict(
     away: str = Query(..., min_length=1, max_length=80),
 ):
     home, away = home.strip(), away.strip()
-    if not home or not away:
-        raise HTTPException(status_code=400, detail="Both team names are required.")
     if home.casefold() == away.casefold():
-        raise HTTPException(status_code=400, detail="Pick two different teams.")
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "same_team",
+                "message": "A team cannot play itself. Pick two different teams.",
+            },
+        )
 
     data = load_ratings()
     home_rating = get_rating(data, home)
     away_rating = get_rating(data, away)
-
     probs = match_probabilities(home_rating, away_rating)
 
     return {
         "home_team": home,
         "away_team": away,
-        "home_rating": home_rating,
-        "away_rating": away_rating,
-        "rating_gap": home_rating - away_rating,
-        # True when the team is not in ratings.json yet and is being scored at
-        # the 1500 default — the UI says so rather than pretending otherwise.
+        "home_rating": round(home_rating, 1),
+        "away_rating": round(away_rating, 1),
+        "rating_gap": round(home_rating - away_rating, 1),
         "home_is_unrated": home not in data,
         "away_is_unrated": away not in data,
         "probabilities": probs,
@@ -155,7 +203,10 @@ def predict(
 
 @app.get("/api/matches")
 def matches(
-    competition: str = Query(DEFAULT_COMPETITION, min_length=2, max_length=6),
+    competition: Competition = Query(
+        Competition(DEFAULT_COMPETITION),
+        description="One of PL, PD, BL1, SA, FL1.",
+    ),
     date_from: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
     date_to: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
 ):
@@ -174,13 +225,15 @@ def matches(
         )
 
     try:
-        raw = fetch_matches(key, competition, date_from=date_from, date_to=date_to)
+        raw = fetch_matches(
+            key, competition.value, date_from=date_from, date_to=date_to
+        )
     except Exception as exc:  # network / auth / rate limit from the client
         raise HTTPException(
             status_code=502,
             detail={
                 "code": "upstream_error",
-                "message": f"football-data.org request failed: {exc}",
+                "message": _redact(f"football-data.org request failed: {exc}"),
             },
         )
 
@@ -205,7 +258,7 @@ def matches(
         )
 
     return {
-        "competition": competition,
+        "competition": competition.value,
         "count": len(out),
         "finished": sum(1 for m in out if m["result"]),
         "matches": out,
@@ -227,4 +280,6 @@ app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
 if __name__ == "__main__":
     import uvicorn
 
+    # Local-only by default. Binding elsewhere would expose an unauthenticated
+    # read-only API, which this project deliberately does not do.
     uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("PORT", "8000")))
