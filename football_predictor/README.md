@@ -62,3 +62,32 @@ was skipped and re-run `sync` later once they've concluded.
 
 League names must match TheSportsDB's naming — check their site if a
 league returns no results.
+
+---
+
+## Web interface
+
+The CLI above is unchanged. A browser front end sits on top of the same
+engine, for anyone who would rather click than type.
+
+```bash
+pip install -r requirements-web.txt
+uvicorn serve:app --reload --port 8000
+# then open http://localhost:8000
+```
+
+`serve.py` is a read-only adapter: it imports `elo.py`, `storage.py` and
+`live_data.py` and exposes them as JSON. No prediction logic lives in it, and
+none of the engine files were modified to make the web UI work.
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/health` | engine constants, ratings count, whether a live-data key is set |
+| `GET /api/ratings` | every team and rating, highest first |
+| `GET /api/predict?home=&away=` | three-way probabilities plus the leading outcome |
+| `GET /api/matches?competition=PL` | fixtures with probabilities (needs an API key) |
+
+The fixtures view needs `FOOTBALL_DATA_API_KEY` in the environment, exactly as
+the CLI's `sync` command does. Without it the page says so instead of failing.
+
+Tests: `pytest -q`

@@ -1,0 +1,7 @@
+# Web interface only. The CLI keeps working with requirements.txt alone.
+fastapi>=0.110
+uvicorn[standard]>=0.27
+
+# for the tests
+pytest>=8
+httpx>=0.27
