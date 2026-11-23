@@ -265,3 +265,8 @@ the README under "What stays CLI-only".
 
 - Engine files (`elo.py`, `storage.py`, `live_data.py`, `main.py`) are byte-identical to `main`.
 - No merge into `main`. No deployment. Branch only.
+
+## Round 2 commit
+
+Commit: `f22c9ea` on branch `feature/frontend-redesign`.
+Diff against `main`: `git diff main --stat` (17 files, +2716 lines, 0 deletions in engine files).
