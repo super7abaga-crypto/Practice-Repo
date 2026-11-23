@@ -62,3 +62,54 @@ was skipped and re-run `sync` later once they've concluded.
 
 League names must match TheSportsDB's naming — check their site if a
 league returns no results.
+
+---
+
+## Web interface
+
+The CLI above is unchanged. A browser front end sits on top of the same
+engine, for anyone who would rather click than type.
+
+```bash
+pip install -r requirements-web.txt
+uvicorn serve:app --reload --port 8000
+# then open http://localhost:8000
+```
+
+`serve.py` is a read-only adapter: it imports `elo.py`, `storage.py` and
+`live_data.py` and exposes them as JSON. No prediction logic lives in it, and
+none of the engine files were modified to make the web UI work.
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/health` | engine constants, ratings count, whether a live-data key is set |
+| `GET /api/ratings` | every team and rating, highest first |
+| `GET /api/predict?home=&away=` | three-way probabilities plus the leading outcome |
+| `GET /api/matches?competition=PL` | fixtures with probabilities (needs an API key) |
+
+The fixtures view needs `FOOTBALL_DATA_API_KEY` in the environment, exactly as
+the CLI's `sync` command does. Without it the page says so instead of failing.
+
+Tests: `pytest -q`
+
+### Security boundary
+
+This adapter is for **local use**. It binds `127.0.0.1` by default and
+implements **no authentication**: anything that can reach the port can read the
+same ratings the CLI can. Do not bind it to `0.0.0.0` or publish it on a public
+URL.
+
+`FOOTBALL_DATA_API_KEY` is used only as an outbound request header. It is never
+returned in a response body, never sent to the browser (`/api/health` reports a
+boolean), and is stripped from upstream error messages if a client library ever
+echoes it.
+
+`/api/matches` accepts only `PL`, `PD`, `BL1`, `SA` and `FL1`. Any other value
+is rejected with `422` before a request is made to football-data.org.
+
+### What stays CLI-only
+
+Recording results (`main.py record`) is not exposed over HTTP, because it writes
+to `ratings.json` and therefore changes ratings. Predictions, ratings and
+fixtures are read-only. Adding a write endpoint would change the rating update
+path and needs approval first.
