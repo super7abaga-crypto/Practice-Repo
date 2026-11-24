@@ -94,9 +94,12 @@ WEB_DIR = BASE_DIR / "web"
 class Competition(str, Enum):
     """Competition codes supported by football-data.org's free tier.
 
-    Kept in step with the codes documented in live_data.py. An Enum here means
-    FastAPI rejects anything else with 422 before the handler runs, so an
-    unsupported code can never reach the upstream API.
+    An Enum here means FastAPI rejects anything else with 422 before the
+    handler runs, so an unsupported code can never reach the upstream API.
+
+    CL is a cup, not a league: its matches carry a `stage` (league phase,
+    play-offs, round of 16, quarter-finals, semi-finals, final) rather than a
+    plain matchday sequence, so stage is passed through to the client.
     """
 
     PL = "PL"    # Premier League
@@ -104,6 +107,73 @@ class Competition(str, Enum):
     BL1 = "BL1"  # Bundesliga
     SA = "SA"    # Serie A
     FL1 = "FL1"  # Ligue 1
+    CL = "CL"    # UEFA Champions League (cup: league phase, knockouts, final)
+
+
+# Cup competitions report a `stage` instead of a plain matchday sequence. These
+# labels are presentation only: the raw stage string is passed through as well,
+# so an unrecognised future stage still renders sensibly instead of breaking.
+_STAGE_LABELS = {
+    "REGULAR_SEASON": "Regular season",
+    "LEAGUE_STAGE": "League phase",
+    "GROUP_STAGE": "Group stage",
+    "PLAYOFFS": "Play-offs",
+    "PLAY_OFF_ROUND": "Play-off round",
+    "PRELIMINARY_ROUND": "Preliminary round",
+    "FIRST_QUALIFYING_ROUND": "First qualifying round",
+    "SECOND_QUALIFYING_ROUND": "Second qualifying round",
+    "THIRD_QUALIFYING_ROUND": "Third qualifying round",
+    "LAST_16": "Round of 16",
+    "ROUND_OF_16": "Round of 16",
+    "QUARTER_FINALS": "Quarter-finals",
+    "SEMI_FINALS": "Semi-finals",
+    "THIRD_PLACE": "Third-place match",
+    "FINAL": "Final",
+}
+
+
+def _stage_label(stage: str | None) -> str | None:
+    if not stage:
+        return None
+    return _STAGE_LABELS.get(stage, stage.replace("_", " ").title())
+
+
+def _shootout_outcome(winner: str | None) -> str | None:
+    """Map the upstream winner onto a value the UI may act on.
+
+    Only an explicit HOME_TEAM or AWAY_TEAM may be reported as a win. DRAW,
+    None, or any value we do not recognise returns None, so the interface can
+    never turn missing or surprising data into an invented winner.
+    """
+    if winner == "HOME_TEAM":
+        return "home_win"
+    if winner == "AWAY_TEAM":
+        return "away_win"
+    return None
+
+
+def _score_detail(match: dict) -> dict:
+    """Score as reported upstream, including extra time and shootouts.
+
+    Knockout ties can finish level after 120 minutes and be settled on
+    penalties. parse_result() deliberately keeps its league semantics (a
+    level score is a draw for rating purposes); this carries the shootout
+    separately so the UI can say who actually went through.
+    """
+    score = match.get("score") or {}
+    full = score.get("fullTime") or {}
+    pens = score.get("penalties") or {}
+    has_pens = pens.get("home") is not None and pens.get("away") is not None
+    return {
+        "home": full.get("home"),
+        "away": full.get("away"),
+        "duration": score.get("duration"),      # REGULAR / EXTRA_TIME / PENALTY_SHOOTOUT
+        "winner": score.get("winner"),          # HOME_TEAM / AWAY_TEAM / DRAW / None
+        "outcome": _shootout_outcome(score.get("winner")),
+        "penalties": (
+            {"home": pens.get("home"), "away": pens.get("away")} if has_pens else None
+        ),
+    }
 
 
 app = FastAPI(
@@ -226,7 +296,7 @@ def predict(
 def matches(
     competition: Competition = Query(
         Competition(DEFAULT_COMPETITION),
-        description="One of PL, PD, BL1, SA, FL1.",
+        description="One of PL, PD, BL1, SA, FL1, CL.",
     ),
     date_from: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
     date_to: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
@@ -273,6 +343,11 @@ def matches(
                 "utc_date": m.get("utcDate"),
                 "status": m.get("status"),
                 "result": result,          # None until the match is finished
+                "stage": m.get("stage"),
+                "stage_label": _stage_label(m.get("stage")),
+                "group": m.get("group"),
+                "matchday": m.get("matchday"),
+                "score": _score_detail(m),
                 "probabilities": probs,
                 "lean": _lean(probs, home_team, away_team),
             }
