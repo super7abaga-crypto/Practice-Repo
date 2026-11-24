@@ -1,4 +1,7 @@
 # Web interface only. The CLI keeps working with requirements.txt alone.
+# engine dependency: live_data.py uses requests for football-data.org
+requests>=2.31
+
 fastapi>=0.110
 uvicorn[standard]>=0.27
 

@@ -113,3 +113,24 @@ Recording results (`main.py record`) is not exposed over HTTP, because it writes
 to `ratings.json` and therefore changes ratings. Predictions, ratings and
 fixtures are read-only. Adding a write endpoint would change the rating update
 path and needs approval first.
+
+### Deploying a protected preview
+
+The adapter serves the ratings dataset, so a public deployment must not be
+reachable anonymously. These environment variables control that:
+
+| Variable | Effect |
+| --- | --- |
+| `PREVIEW_USER`, `PREVIEW_PASS` | enable HTTP Basic auth on **every** route |
+| `PREVIEW_ENFORCE_AUTH=1` | refuse to start if the two above are missing |
+| `RATINGS_FILE` | storage path (default: `ratings.json` beside `serve.py`) |
+| `PREVIEW_SEED=0` | disable seeding from `data/ratings_snapshot.json` |
+
+With credentials set, `/`, `/styles.css`, `/app.js` and every `/api/*` route
+return `401` until the browser supplies them. Credentials are read from the
+environment only and are never logged or returned.
+
+A free Render instance has no persistent disk, so on first boot the adapter
+copies `data/ratings_snapshot.json` into place if no ratings file exists. That
+snapshot is real engine output (see `data/README.md`), and because the web app
+never writes ratings, it stays valid for the life of the preview.

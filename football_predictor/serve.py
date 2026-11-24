@@ -36,7 +36,10 @@ Run:
     (or: python serve.py)
 """
 
+import base64
+import hmac
 import os
+import shutil
 import sys
 from enum import Enum
 from pathlib import Path
@@ -50,7 +53,7 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from fastapi import FastAPI, HTTPException, Query  # noqa: E402
-from fastapi.responses import FileResponse  # noqa: E402
+from fastapi.responses import FileResponse, PlainTextResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 import storage  # noqa: E402
@@ -67,8 +70,25 @@ from storage import DEFAULT_RATING, get_rating, load_ratings  # noqa: E402
 # import. storage.py itself is untouched and its logic is unchanged — this
 # only tells it where its file is, replacing the os.chdir() the previous
 # revision relied on.
-RATINGS_PATH = BASE_DIR / "ratings.json"
+RATINGS_PATH = Path(os.environ.get("RATINGS_FILE") or (BASE_DIR / "ratings.json"))
 storage.RATINGS_FILE = str(RATINGS_PATH)
+
+# Seed-on-boot. A free Render instance has no persistent disk, so the preview
+# starts from a versioned snapshot of real results instead of an empty file.
+# The web app never writes ratings (recording stays CLI-only), so the snapshot
+# stays valid for the life of the deployment. PREVIEW_SEED=0 disables it.
+SNAPSHOT_PATH = BASE_DIR / "data" / "ratings_snapshot.json"
+
+
+def seed_ratings_if_missing() -> bool:
+    """Copy the snapshot into place if there is no ratings file yet."""
+    if os.environ.get("PREVIEW_SEED", "1") == "0":
+        return False
+    if RATINGS_PATH.exists() or not SNAPSHOT_PATH.exists():
+        return False
+    RATINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(SNAPSHOT_PATH, RATINGS_PATH)
+    return True
 
 WEB_DIR = BASE_DIR / "web"
 
@@ -91,11 +111,58 @@ class Competition(str, Enum):
 app = FastAPI(
     title="football_predictor web adapter",
     description=(
-        "Read-only JSON view over the existing Elo engine. Local use only; "
-        "no authentication is implemented."
+        "Read-only JSON view over the existing Elo engine. Runs locally with no "
+        "authentication; a deployed preview must set PREVIEW_USER and "
+        "PREVIEW_PASS, which enables HTTP Basic auth on every route."
     ),
-    version="1.1.0",
+    version="1.2.0",
 )
+
+# --- preview authentication -------------------------------------------------
+# The adapter is read-only, but it still serves the ratings dataset, so a
+# public deployment must not be reachable anonymously. Credentials come from
+# the environment only: never written to disk, never logged, never returned.
+
+def _credentials() -> tuple[str, str] | None:
+    user = os.environ.get("PREVIEW_USER", "")
+    password = os.environ.get("PREVIEW_PASS", "")
+    return (user, password) if user and password else None
+
+
+def _auth_configured() -> bool:
+    return _credentials() is not None
+
+
+@app.middleware("http")
+async def require_basic_auth(request, call_next):
+    creds = _credentials()
+    if creds is None:
+        # No credentials configured (local development): nothing to enforce.
+        return await call_next(request)
+
+    expected = "Basic " + base64.b64encode(
+        f"{creds[0]}:{creds[1]}".encode()
+    ).decode()
+    supplied = request.headers.get("authorization", "")
+    # compare_digest keeps the comparison constant-time.
+    if not hmac.compare_digest(supplied, expected):
+        return PlainTextResponse(
+            "Authentication required.",
+            status_code=401,
+            headers={"WWW-Authenticate": 'Basic realm="football_predictor preview"'},
+        )
+    return await call_next(request)
+
+
+# Fail closed: a public deployment that forgets its credentials must not start
+# unauthenticated. Locally this stays unset, so `uvicorn serve:app` just works.
+if os.environ.get("PREVIEW_ENFORCE_AUTH") == "1" and not _auth_configured():
+    raise RuntimeError(
+        "PREVIEW_ENFORCE_AUTH=1 but PREVIEW_USER/PREVIEW_PASS are unset. "
+        "Refusing to start an unauthenticated public deployment."
+    )
+
+SEEDED_ON_BOOT = seed_ratings_if_missing()
 
 
 # --------------------------------------------------------------------------
