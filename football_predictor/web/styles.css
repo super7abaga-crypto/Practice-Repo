@@ -450,11 +450,19 @@ input:focus, select:focus {
 }
 
 .select { display: inline-flex; }
-.select select { padding-right: 32px; cursor: pointer; }
+.select select {
+  padding-right: 32px;
+  cursor: pointer;
+  /* 44px minimum touch target. Only the box height grows by 1px; padding,
+     font size and border are untouched. */
+  min-height: 44px;
+}
 
 .swap {
   appearance: none;
-  width: 42px; height: 42px;
+  /* 44x44 minimum touch target (WCAG 2.5.5). Shape, radius, colours and the
+     19px icon are unchanged; the square is simply 2px larger. */
+  width: 44px; height: 44px;
   display: grid; place-items: center;
   border-radius: 10px;
   background: var(--surface-2);
