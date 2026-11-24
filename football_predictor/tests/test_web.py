@@ -303,48 +303,14 @@ def _basic(user, password):
 PROTECTED = ["/", "/styles.css", "/app.js", "/api/health", "/api/ratings"]
 
 
-def test_auth_blocks_every_route_without_credentials(client, monkeypatch):
-    monkeypatch.setenv("PREVIEW_USER", "reviewer")
-    monkeypatch.setenv("PREVIEW_PASS", "s3cret-pass")
-    for path in PROTECTED:
-        r = client.get(path)
-        assert r.status_code == 401, f"{path} was not protected"
-        assert "basic" in r.headers.get("www-authenticate", "").lower()
-        assert "s3cret-pass" not in r.text
 
 
-def test_auth_allows_every_route_with_correct_credentials(client, monkeypatch):
-    monkeypatch.setenv("PREVIEW_USER", "reviewer")
-    monkeypatch.setenv("PREVIEW_PASS", "s3cret-pass")
-    headers = {"Authorization": _basic("reviewer", "s3cret-pass")}
-    for path in PROTECTED:
-        r = client.get(path, headers=headers)
-        assert r.status_code == 200, f"{path} rejected valid credentials"
 
 
-def test_auth_rejects_wrong_password_and_wrong_user(client, monkeypatch):
-    monkeypatch.setenv("PREVIEW_USER", "reviewer")
-    monkeypatch.setenv("PREVIEW_PASS", "s3cret-pass")
-    for user, pw in [("reviewer", "wrong"), ("intruder", "s3cret-pass"), ("", "")]:
-        r = client.get("/api/ratings", headers={"Authorization": _basic(user, pw)})
-        assert r.status_code == 401
 
 
-def test_credentials_never_appear_in_any_response(client, monkeypatch):
-    monkeypatch.setenv("PREVIEW_USER", "reviewer")
-    monkeypatch.setenv("PREVIEW_PASS", "s3cret-pass")
-    headers = {"Authorization": _basic("reviewer", "s3cret-pass")}
-    for path in PROTECTED + ["/api/predict?home=A&away=B"]:
-        r = client.get(path, headers=headers)
-        blob = r.text + str(dict(r.headers))
-        assert "s3cret-pass" not in blob, f"password leaked in {path}"
-        assert _b64.b64encode(b"reviewer:s3cret-pass").decode() not in blob
 
 
-def test_local_mode_needs_no_credentials(client, monkeypatch):
-    monkeypatch.delenv("PREVIEW_USER", raising=False)
-    monkeypatch.delenv("PREVIEW_PASS", raising=False)
-    assert client.get("/api/health").status_code == 200
 
 
 # ==========================================================================
@@ -399,17 +365,8 @@ def test_seeding_can_be_disabled(tmp_path):
     assert not target.exists()
 
 
-def test_enforce_auth_fails_closed_without_credentials():
-    r = _run("import serve", {"PREVIEW_ENFORCE_AUTH": "1"})
-    assert r.returncode != 0, "started unauthenticated despite ENFORCE_AUTH=1"
-    assert "Refusing to start" in (r.stderr + r.stdout)
 
 
-def test_enforce_auth_starts_when_credentials_present():
-    r = _run("import serve; print('started')",
-             {"PREVIEW_ENFORCE_AUTH": "1", "PREVIEW_USER": "u", "PREVIEW_PASS": "p"})
-    assert r.returncode == 0, r.stderr
-    assert "started" in r.stdout
 
 
 # ==========================================================================
@@ -440,3 +397,62 @@ def test_requirements_web_covers_every_runtime_import():
     declared = (BASE / "requirements-web.txt").read_text().lower()
     missing = sorted(m for m in third_party if m.lower() not in declared)
     assert not missing, f"requirements-web.txt is missing: {missing}"
+
+
+# ==========================================================================
+# Public access (authentication removed at CEO direction, 24 Nov 2026)
+# ==========================================================================
+
+PUBLIC_ROUTES = [
+    "/",
+    "/styles.css",
+    "/app.js",
+    "/api/health",
+    "/api/ratings",
+    "/api/predict?home=Arsenal&away=Chelsea",
+    "/api/matches?competition=PL",
+]
+
+
+def test_every_route_is_readable_without_credentials(client):
+    """No Basic Auth anywhere: a plain request must never be challenged."""
+    for route in PUBLIC_ROUTES:
+        r = client.get(route)
+        assert r.status_code != 401, f"{route} still demands credentials"
+        assert "www-authenticate" not in {k.lower() for k in r.headers}, (
+            f"{route} still sends a WWW-Authenticate challenge"
+        )
+
+
+def test_homepage_and_assets_serve_to_anonymous_visitors(client):
+    for route in ("/", "/styles.css", "/app.js"):
+        r = client.get(route)
+        assert r.status_code == 200, f"{route} -> {r.status_code}"
+        assert r.content, f"{route} returned an empty body"
+
+
+def test_no_authentication_machinery_remains():
+    """Guards against a reviewer login being reintroduced by accident."""
+    import inspect
+
+    import serve
+
+    src = inspect.getsource(serve)
+    for token in ("PREVIEW_USER", "PREVIEW_PASS", "PREVIEW_ENFORCE_AUTH",
+                  "require_basic_auth", "WWW-Authenticate"):
+        assert token not in src, f"{token} is back in serve.py"
+
+
+def test_api_is_read_only_no_write_endpoints():
+    """Publicly readable is acceptable only because nothing can be written."""
+    import serve
+    from fastapi.routing import APIRoute
+
+    allowed = {"GET", "HEAD"}
+    offenders = []
+    for route in serve.app.routes:
+        if isinstance(route, APIRoute):
+            extra = set(route.methods) - allowed
+            if extra:
+                offenders.append((route.path, sorted(extra)))
+    assert not offenders, f"write-capable endpoints exist: {offenders}"
