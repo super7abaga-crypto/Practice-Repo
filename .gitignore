@@ -1,3 +1,6 @@
 __pycache__/
 venv/
 football_predictor/ratings.json
+
+# Raw provider API response caches (football-data.org payloads) - never commit
+.cache/

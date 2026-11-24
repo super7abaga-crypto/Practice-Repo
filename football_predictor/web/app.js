@@ -304,7 +304,9 @@
         const width = 8 + ((t.rating - lo) / span) * 92; // keep a visible minimum
         return `<tr>
           <td class="cell-rank" data-label="Rank">${String(state.ratings.indexOf(t) + 1).padStart(2, "0")}</td>
-          <td class="cell-team" data-label="Team">${escapeHtml(t.team)}</td>
+          <td class="cell-team" data-label="Team">${escapeHtml(t.team)}${t.provisional
+            ? ` <span class="badge stage" title="Only ${Number(t.matches_played) || 0} finished matches behind this rating">provisional</span>`
+            : ""}</td>
           <td class="cell-bar" data-label="Relative">
             <div class="rating-bar">
               <span class="track"><span class="fill" style="width:${width.toFixed(1)}%"></span></span>
@@ -361,12 +363,12 @@
         <div class="team-row">
           <div class="team">
             <div class="team-name">${escapeHtml(d.home_team)}</div>
-            <div class="team-meta">home · ${Math.round(d.home_rating)}</div>
+            <div class="team-meta">home · ${Math.round(d.home_rating)}${d.home_provisional ? " · provisional" : ""}</div>
           </div>
           <span class="versus">VS</span>
           <div class="team team-away">
             <div class="team-name">${escapeHtml(d.away_team)}</div>
-            <div class="team-meta">away · ${Math.round(d.away_rating)}</div>
+            <div class="team-meta">away · ${Math.round(d.away_rating)}${d.away_provisional ? " · provisional" : ""}</div>
           </div>
         </div>
       </div>
@@ -532,6 +534,15 @@
       stageChip = `<span class="badge stage">${escapeHtml(m.stage_label + md)}</span>`;
     }
 
+    // A rating built from a handful of matches must not look as solid as one
+    // built from a hundred. Name the side, so the warning is actionable.
+    const provSides = [];
+    if (m.home_provisional) provSides.push("home");
+    if (m.away_provisional) provSides.push("away");
+    const provChip = provSides.length
+      ? `<span class="badge prov" title="Thin data: fewer than 10 finished matches behind this rating. Treat the percentages as a rough guide.">provisional ${escapeHtml(provSides.join(" + "))}</span>`
+      : "";
+
     let badge = '<span class="badge">Scheduled</span>';
     if (pens) {
       // Settled from the spot. Only an explicit winner may claim a win: DRAW,
@@ -554,7 +565,7 @@
     }
 
     return `<article class="fixture">
-      <div class="fixture-top"><span>${escapeHtml(stamp)}</span><span class="fixture-badges">${stageChip}${badge}</span></div>
+      <div class="fixture-top"><span>${escapeHtml(stamp)}</span><span class="fixture-badges">${stageChip}${provChip}${badge}</span></div>
       <div class="fixture-teams">
         <span class="t">${escapeHtml(m.home_team)}</span>
         <span class="v">VS</span>
