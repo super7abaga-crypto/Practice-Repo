@@ -160,6 +160,12 @@ button, input, select { font: inherit; color: inherit; }
   font-weight: 520;
   white-space: nowrap;
   cursor: pointer;
+  /* 44px minimum touch target (WCAG 2.5.5). The pill grows 5px taller;
+     font, colour, radius and spacing are unchanged. */
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: color 0.16s var(--ease), background 0.16s var(--ease);
 }
 .tab:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
@@ -284,7 +290,16 @@ main { padding-block: clamp(24px, 4vw, 44px) 72px; }
 .btn-ghost:hover:not(:disabled) { background: var(--surface-2); border-color: var(--surface-3); }
 
 .link-btn {
-  appearance: none; background: none; border: 0; padding: 0;
+  appearance: none; background: none; border: 0;
+  /* 44px minimum touch target. Padding grows the hit area while the negative
+     margin cancels the box growth, so surrounding layout does not shift and
+     the link still reads as inline text. */
+  padding: 10px 8px;
+  margin: -10px -8px;
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
   color: var(--green); font-size: 0.84rem; font-weight: 600;
   cursor: pointer; text-decoration: none;
   border-bottom: 1px solid transparent;
