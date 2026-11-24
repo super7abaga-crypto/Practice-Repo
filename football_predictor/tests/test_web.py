@@ -20,14 +20,6 @@ BASE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE))
 
 
-@pytest.fixture(scope="module")
-def client():
-    # import after sys.path is set so `serve` can import the engine modules
-    import serve
-
-    return TestClient(serve.app)
-
-
 def test_health_shape(client):
     r = client.get("/api/health")
     assert r.status_code == 200
@@ -45,8 +37,12 @@ def test_ratings_shape(client):
     body = r.json()
     assert body["count"] == len(body["teams"])
     for team in body["teams"]:
-        assert set(team) == {"team", "rating"}
+        # Provenance fields are additive: every team still carries team+rating,
+        # and now also says how much history the rating rests on.
+        assert {"team", "rating", "matches_played", "provisional"} <= set(team)
         assert isinstance(team["rating"], (int, float))
+        assert isinstance(team["provisional"], bool)
+        assert team["matches_played"] is None or isinstance(team["matches_played"], int)
     # sorted highest first
     values = [t["rating"] for t in body["teams"]]
     assert values == sorted(values, reverse=True)

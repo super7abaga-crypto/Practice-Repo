@@ -985,6 +985,13 @@ table.ratings tbody tr:last-child td { border-bottom: 0; }
 
 /* ============================== FOOTER ============================== */
 
+.attribution {
+  font-size: 0.74rem;
+  color: var(--dim);
+}
+.attribution a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.attribution a:hover { color: var(--green); }
+
 .site-footer {
   border-top: 1px solid var(--border-soft);
   padding-block: 22px;

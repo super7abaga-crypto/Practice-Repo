@@ -1,0 +1,1969 @@
+{
+  "clubs": {
+    "1. FC Heidenheim 1846": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2024-08-25T15:30:00Z",
+      "last_match": "2026-05-16T13:30:00Z",
+      "matches": 68,
+      "provisional": false,
+      "rating": 1389.5
+    },
+    "1. FC K\u00f6ln": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2025-08-24T13:30:00Z",
+      "last_match": "2026-11-20T19:30:00Z",
+      "matches": 44,
+      "provisional": false,
+      "rating": 1426.7
+    },
+    "1. FC Union Berlin": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2024-08-24T13:30:00Z",
+      "last_match": "2026-11-21T14:30:00Z",
+      "matches": 77,
+      "provisional": false,
+      "rating": 1435.8
+    },
+    "1. FSV Mainz 05": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2024-08-24T13:30:00Z",
+      "last_match": "2026-11-22T14:30:00Z",
+      "matches": 78,
+      "provisional": false,
+      "rating": 1474.0
+    },
+    "AC Milan": {
+      "competitions": [
+        "CL",
+        "SA"
+      ],
+      "first_match": "2024-08-17T18:45:00Z",
+      "last_match": "2026-11-22T17:00:00Z",
+      "matches": 98,
+      "provisional": false,
+      "rating": 1646.8
+    },
+    "AC Monza": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2024-08-17T18:45:00Z",
+      "last_match": "2026-11-23T19:45:00Z",
+      "matches": 50,
+      "provisional": false,
+      "rating": 1324.3
+    },
+    "AC Pisa 1909": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2025-08-24T18:45:00Z",
+      "last_match": "2026-05-23T18:45:00Z",
+      "matches": 38,
+      "provisional": false,
+      "rating": 1317.2
+    },
+    "AC Sparta Praha": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2024-09-18T16:45:00Z",
+      "last_match": "2025-01-29T20:00:00Z",
+      "matches": 8,
+      "provisional": true,
+      "rating": 1451.0
+    },
+    "ACF Fiorentina": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2024-08-17T16:30:00Z",
+      "last_match": "2026-11-23T19:45:00Z",
+      "matches": 88,
+      "provisional": false,
+      "rating": 1468.0
+    },
+    "ADO Den Haag": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2026-08-08T19:00:00Z",
+      "last_match": "2026-11-22T13:30:00Z",
+      "matches": 13,
+      "provisional": false,
+      "rating": 1449.6
+    },
+    "AFC Ajax": {
+      "competitions": [
+        "CL",
+        "DED"
+      ],
+      "first_match": "2024-08-11T14:45:00Z",
+      "last_match": "2026-11-22T13:30:00Z",
+      "matches": 89,
+      "provisional": false,
+      "rating": 1637.5
+    },
+    "AFC Bournemouth": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2024-08-17T14:00:00Z",
+      "last_match": "2026-11-21T15:00:00Z",
+      "matches": 87,
+      "provisional": false,
+      "rating": 1624.2
+    },
+    "AJ Auxerre": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2024-08-18T13:00:00Z",
+      "last_match": "2026-11-21T19:45:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1467.6
+    },
+    "AS Monaco FC": {
+      "competitions": [
+        "CL",
+        "FL1"
+      ],
+      "first_match": "2024-08-17T19:00:00Z",
+      "last_match": "2026-11-21T19:45:00Z",
+      "matches": 99,
+      "provisional": false,
+      "rating": 1582.2
+    },
+    "AS Roma": {
+      "competitions": [
+        "CL",
+        "SA"
+      ],
+      "first_match": "2024-08-18T18:45:00Z",
+      "last_match": "2026-11-21T17:00:00Z",
+      "matches": 92,
+      "provisional": false,
+      "rating": 1680.1
+    },
+    "AS Saint-\u00c9tienne": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2024-08-17T19:00:00Z",
+      "last_match": "2025-05-17T19:00:00Z",
+      "matches": 33,
+      "provisional": false,
+      "rating": 1402.8
+    },
+    "AVS": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2024-08-10T14:30:00Z",
+      "last_match": "2026-05-16T14:30:00Z",
+      "matches": 68,
+      "provisional": false,
+      "rating": 1384.2
+    },
+    "AZ": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2024-08-10T18:00:00Z",
+      "last_match": "2026-11-22T13:30:00Z",
+      "matches": 81,
+      "provisional": false,
+      "rating": 1590.8
+    },
+    "Acad\u00e9mico de Viseu FC": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2026-08-09T19:30:00Z",
+      "last_match": "2026-11-08T15:30:00Z",
+      "matches": 11,
+      "provisional": false,
+      "rating": 1546.9
+    },
+    "Almere City FC": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2024-08-10T18:00:00Z",
+      "last_match": "2025-05-18T12:30:00Z",
+      "matches": 34,
+      "provisional": false,
+      "rating": 1386.5
+    },
+    "Angers SCO": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2024-08-18T15:00:00Z",
+      "last_match": "2026-11-22T14:00:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1401.1
+    },
+    "Arsenal FC": {
+      "competitions": [
+        "CL",
+        "PL"
+      ],
+      "first_match": "2024-08-17T14:00:00Z",
+      "last_match": "2026-11-21T17:30:00Z",
+      "matches": 120,
+      "provisional": false,
+      "rating": 1812.2
+    },
+    "Aston Villa FC": {
+      "competitions": [
+        "CL",
+        "PL"
+      ],
+      "first_match": "2024-08-17T16:30:00Z",
+      "last_match": "2026-11-21T15:00:00Z",
+      "matches": 103,
+      "provisional": false,
+      "rating": 1619.0
+    },
+    "Atalanta BC": {
+      "competitions": [
+        "CL",
+        "SA"
+      ],
+      "first_match": "2024-08-19T16:30:00Z",
+      "last_match": "2026-11-22T19:45:00Z",
+      "matches": 110,
+      "provisional": false,
+      "rating": 1534.6
+    },
+    "Athletic Club": {
+      "competitions": [
+        "CL",
+        "PD"
+      ],
+      "first_match": "2024-08-15T17:00:00Z",
+      "last_match": "2026-11-20T20:00:00Z",
+      "matches": 96,
+      "provisional": false,
+      "rating": 1483.8
+    },
+    "BSC Young Boys": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2024-09-17T16:45:00Z",
+      "last_match": "2025-01-29T20:00:00Z",
+      "matches": 8,
+      "provisional": true,
+      "rating": 1403.2
+    },
+    "Bayer 04 Leverkusen": {
+      "competitions": [
+        "BL1",
+        "CL"
+      ],
+      "first_match": "2024-08-23T18:30:00Z",
+      "last_match": "2026-11-21T14:30:00Z",
+      "matches": 100,
+      "provisional": false,
+      "rating": 1614.0
+    },
+    "Boavista FC": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2024-08-10T17:00:00Z",
+      "last_match": "2025-05-17T17:00:00Z",
+      "matches": 34,
+      "provisional": false,
+      "rating": 1365.0
+    },
+    "Bologna FC 1909": {
+      "competitions": [
+        "CL",
+        "SA"
+      ],
+      "first_match": "2024-08-18T16:30:00Z",
+      "last_match": "2026-11-22T14:00:00Z",
+      "matches": 96,
+      "provisional": false,
+      "rating": 1554.1
+    },
+    "Borussia Dortmund": {
+      "competitions": [
+        "BL1",
+        "CL"
+      ],
+      "first_match": "2024-08-24T16:30:00Z",
+      "last_match": "2026-11-21T14:30:00Z",
+      "matches": 106,
+      "provisional": false,
+      "rating": 1708.3
+    },
+    "Borussia M\u00f6nchengladbach": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2024-08-23T18:30:00Z",
+      "last_match": "2026-11-21T14:30:00Z",
+      "matches": 78,
+      "provisional": false,
+      "rating": 1409.4
+    },
+    "Brentford FC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2024-08-18T13:00:00Z",
+      "last_match": "2026-11-23T20:00:00Z",
+      "matches": 87,
+      "provisional": false,
+      "rating": 1577.1
+    },
+    "Brighton & Hove Albion FC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2024-08-17T14:00:00Z",
+      "last_match": "2026-11-22T14:00:00Z",
+      "matches": 87,
+      "provisional": false,
+      "rating": 1614.7
+    },
+    "Burnley FC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2025-08-16T14:00:00Z",
+      "last_match": "2026-05-24T15:00:00Z",
+      "matches": 38,
+      "provisional": false,
+      "rating": 1374.2
+    },
+    "CA Osasuna": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2024-08-17T17:00:00Z",
+      "last_match": "2026-11-22T17:30:00Z",
+      "matches": 89,
+      "provisional": false,
+      "rating": 1444.7
+    },
+    "CD Legan\u00e9s": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2024-08-17T17:00:00Z",
+      "last_match": "2025-05-24T16:30:00Z",
+      "matches": 38,
+      "provisional": false,
+      "rating": 1455.2
+    },
+    "CD Nacional": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2024-08-10T14:30:00Z",
+      "last_match": "2026-11-08T15:30:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1397.4
+    },
+    "CD Santa Clara": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2024-08-11T14:30:00Z",
+      "last_match": "2026-11-08T15:30:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1531.6
+    },
+    "CD Tondela": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2025-08-10T19:30:00Z",
+      "last_match": "2026-05-16T17:00:00Z",
+      "matches": 34,
+      "provisional": false,
+      "rating": 1414.9
+    },
+    "CF Estrela da Amadora": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2024-08-11T19:30:00Z",
+      "last_match": "2026-11-08T20:30:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1385.7
+    },
+    "CS Mar\u00edtimo": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2026-08-08T14:30:00Z",
+      "last_match": "2026-11-01T18:00:00Z",
+      "matches": 10,
+      "provisional": false,
+      "rating": 1453.0
+    },
+    "Cagliari Calcio": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2024-08-18T18:45:00Z",
+      "last_match": "2026-11-21T14:00:00Z",
+      "matches": 88,
+      "provisional": false,
+      "rating": 1487.2
+    },
+    "Casa Pia AC": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2024-08-10T17:00:00Z",
+      "last_match": "2026-11-07T18:00:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1398.4
+    },
+    "Celtic FC": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2024-09-18T19:00:00Z",
+      "last_match": "2025-02-18T20:00:00Z",
+      "matches": 10,
+      "provisional": false,
+      "rating": 1512.3
+    },
+    "Chelsea FC": {
+      "competitions": [
+        "CL",
+        "PL"
+      ],
+      "first_match": "2024-08-18T15:30:00Z",
+      "last_match": "2026-11-21T15:00:00Z",
+      "matches": 97,
+      "provisional": false,
+      "rating": 1534.1
+    },
+    "Club Atl\u00e9tico de Madrid": {
+      "competitions": [
+        "CL",
+        "PD"
+      ],
+      "first_match": "2024-08-19T19:30:00Z",
+      "last_match": "2026-11-22T20:00:00Z",
+      "matches": 119,
+      "provisional": false,
+      "rating": 1652.7
+    },
+    "Club Brugge KV": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2024-09-18T19:00:00Z",
+      "last_match": "2026-11-04T20:00:00Z",
+      "matches": 26,
+      "provisional": false,
+      "rating": 1582.2
+    },
+    "Como 1907": {
+      "competitions": [
+        "CL",
+        "SA"
+      ],
+      "first_match": "2024-08-19T18:45:00Z",
+      "last_match": "2026-11-21T14:00:00Z",
+      "matches": 92,
+      "provisional": false,
+      "rating": 1683.4
+    },
+    "Coventry City FC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2026-08-21T19:00:00Z",
+      "last_match": "2026-11-21T15:00:00Z",
+      "matches": 11,
+      "provisional": false,
+      "rating": 1484.7
+    },
+    "Crystal Palace FC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2024-08-18T13:00:00Z",
+      "last_match": "2026-11-21T15:00:00Z",
+      "matches": 87,
+      "provisional": false,
+      "rating": 1437.9
+    },
+    "Deportivo Alav\u00e9s": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2024-08-16T17:00:00Z",
+      "last_match": "2026-11-21T13:00:00Z",
+      "matches": 89,
+      "provisional": false,
+      "rating": 1480.0
+    },
+    "ES Troyes AC": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2026-08-22T18:45:00Z",
+      "last_match": "2026-11-20T19:45:00Z",
+      "matches": 11,
+      "provisional": false,
+      "rating": 1479.9
+    },
+    "Eintracht Frankfurt": {
+      "competitions": [
+        "BL1",
+        "CL"
+      ],
+      "first_match": "2024-08-24T16:30:00Z",
+      "last_match": "2026-11-21T14:30:00Z",
+      "matches": 86,
+      "provisional": false,
+      "rating": 1502.6
+    },
+    "Elche CF": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2025-08-18T19:00:00Z",
+      "last_match": "2026-11-23T20:00:00Z",
+      "matches": 51,
+      "provisional": false,
+      "rating": 1458.4
+    },
+    "Empoli FC": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2024-08-17T18:45:00Z",
+      "last_match": "2025-05-25T18:45:00Z",
+      "matches": 38,
+      "provisional": false,
+      "rating": 1381.2
+    },
+    "Everton FC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2024-08-17T14:00:00Z",
+      "last_match": "2026-11-23T20:00:00Z",
+      "matches": 87,
+      "provisional": false,
+      "rating": 1535.5
+    },
+    "FC Alverca": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2025-08-10T19:30:00Z",
+      "last_match": "2026-11-07T18:00:00Z",
+      "matches": 45,
+      "provisional": false,
+      "rating": 1467.1
+    },
+    "FC Arouca": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2024-08-12T19:15:00Z",
+      "last_match": "2026-11-06T20:45:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1531.7
+    },
+    "FC Augsburg": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2024-08-24T13:30:00Z",
+      "last_match": "2026-11-22T14:30:00Z",
+      "matches": 78,
+      "provisional": false,
+      "rating": 1494.5
+    },
+    "FC Barcelona": {
+      "competitions": [
+        "CL",
+        "PD"
+      ],
+      "first_match": "2024-08-17T19:30:00Z",
+      "last_match": "2026-11-22T13:00:00Z",
+      "matches": 119,
+      "provisional": false,
+      "rating": 1808.4
+    },
+    "FC Bayern M\u00fcnchen": {
+      "competitions": [
+        "BL1",
+        "CL"
+      ],
+      "first_match": "2024-08-25T13:30:00Z",
+      "last_match": "2026-11-20T19:30:00Z",
+      "matches": 110,
+      "provisional": false,
+      "rating": 1817.3
+    },
+    "FC Famalic\u00e3o": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2024-08-11T17:00:00Z",
+      "last_match": "2026-11-06T20:45:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1540.5
+    },
+    "FC Groningen": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2024-08-09T18:00:00Z",
+      "last_match": "2026-11-21T20:00:00Z",
+      "matches": 81,
+      "provisional": false,
+      "rating": 1479.9
+    },
+    "FC Internazionale Milano": {
+      "competitions": [
+        "CL",
+        "SA"
+      ],
+      "first_match": "2024-08-17T16:30:00Z",
+      "last_match": "2026-11-22T19:45:00Z",
+      "matches": 117,
+      "provisional": false,
+      "rating": 1723.8
+    },
+    "FC K\u00f8benhavn": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2025-09-18T16:45:00Z",
+      "last_match": "2026-01-28T20:00:00Z",
+      "matches": 8,
+      "provisional": true,
+      "rating": 1502.7
+    },
+    "FC Lorient": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2025-08-17T15:15:00Z",
+      "last_match": "2026-11-22T16:15:00Z",
+      "matches": 45,
+      "provisional": false,
+      "rating": 1529.0
+    },
+    "FC Metz": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2025-08-17T15:15:00Z",
+      "last_match": "2026-05-17T19:00:00Z",
+      "matches": 34,
+      "provisional": false,
+      "rating": 1348.7
+    },
+    "FC Nantes": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2024-08-18T15:00:00Z",
+      "last_match": "2026-05-08T18:45:00Z",
+      "matches": 67,
+      "provisional": false,
+      "rating": 1384.5
+    },
+    "FC Porto": {
+      "competitions": [
+        "CL",
+        "PPL"
+      ],
+      "first_match": "2024-08-10T19:30:00Z",
+      "last_match": "2026-11-08T18:00:00Z",
+      "matches": 83,
+      "provisional": false,
+      "rating": 1753.2
+    },
+    "FC Red Bull Salzburg": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2024-09-18T16:45:00Z",
+      "last_match": "2025-01-29T20:00:00Z",
+      "matches": 8,
+      "provisional": true,
+      "rating": 1438.5
+    },
+    "FC Schalke 04": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2026-08-30T15:30:00Z",
+      "last_match": "2026-11-21T17:30:00Z",
+      "matches": 10,
+      "provisional": false,
+      "rating": 1461.7
+    },
+    "FC St. Pauli": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2024-08-25T15:30:00Z",
+      "last_match": "2026-05-16T13:30:00Z",
+      "matches": 68,
+      "provisional": false,
+      "rating": 1360.1
+    },
+    "FC Twente '65": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2024-08-10T16:45:00Z",
+      "last_match": "2026-11-22T11:15:00Z",
+      "matches": 81,
+      "provisional": false,
+      "rating": 1641.6
+    },
+    "FC Utrecht": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2024-08-11T12:30:00Z",
+      "last_match": "2026-11-21T17:45:00Z",
+      "matches": 81,
+      "provisional": false,
+      "rating": 1505.7
+    },
+    "FC Volendam": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2025-08-09T18:00:00Z",
+      "last_match": "2026-05-17T12:30:00Z",
+      "matches": 34,
+      "provisional": false,
+      "rating": 1425.8
+    },
+    "FK Bod\u00f8/Glimt": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2025-09-17T16:45:00Z",
+      "last_match": "2026-11-03T20:00:00Z",
+      "matches": 16,
+      "provisional": false,
+      "rating": 1575.4
+    },
+    "FK Crvena Zvezda": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2024-09-19T16:45:00Z",
+      "last_match": "2025-01-29T20:00:00Z",
+      "matches": 8,
+      "provisional": true,
+      "rating": 1464.6
+    },
+    "FK Kairat": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2025-09-18T19:00:00Z",
+      "last_match": "2026-01-28T20:00:00Z",
+      "matches": 8,
+      "provisional": true,
+      "rating": 1432.2
+    },
+    "FK Shakhtar Donetsk": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2024-09-18T16:45:00Z",
+      "last_match": "2026-11-03T17:45:00Z",
+      "matches": 12,
+      "provisional": false,
+      "rating": 1483.2
+    },
+    "Fenerbah\u00e7e SK": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2026-09-10T16:45:00Z",
+      "last_match": "2026-11-04T17:45:00Z",
+      "matches": 4,
+      "provisional": true,
+      "rating": 1511.9
+    },
+    "Feyenoord Rotterdam": {
+      "competitions": [
+        "CL",
+        "DED"
+      ],
+      "first_match": "2024-08-10T14:30:00Z",
+      "last_match": "2026-11-21T17:45:00Z",
+      "matches": 97,
+      "provisional": false,
+      "rating": 1609.3
+    },
+    "Fortuna Sittard": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2024-08-11T12:30:00Z",
+      "last_match": "2026-11-22T15:45:00Z",
+      "matches": 81,
+      "provisional": false,
+      "rating": 1533.1
+    },
+    "Frosinone Calcio": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2026-08-23T16:30:00Z",
+      "last_match": "2026-11-22T17:00:00Z",
+      "matches": 12,
+      "provisional": false,
+      "rating": 1531.1
+    },
+    "Fulham FC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2024-08-16T19:00:00Z",
+      "last_match": "2026-11-21T12:30:00Z",
+      "matches": 87,
+      "provisional": false,
+      "rating": 1523.1
+    },
+    "GD Estoril Praia": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2024-08-11T14:30:00Z",
+      "last_match": "2026-10-31T20:30:00Z",
+      "matches": 78,
+      "provisional": false,
+      "rating": 1377.5
+    },
+    "GNK Dinamo Zagreb": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2024-09-17T19:00:00Z",
+      "last_match": "2025-01-29T20:00:00Z",
+      "matches": 8,
+      "provisional": true,
+      "rating": 1512.5
+    },
+    "Galatasaray SK": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2025-09-18T19:00:00Z",
+      "last_match": "2026-11-03T17:45:00Z",
+      "matches": 16,
+      "provisional": false,
+      "rating": 1551.5
+    },
+    "Genoa CFC": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2024-08-17T16:30:00Z",
+      "last_match": "2026-11-22T14:00:00Z",
+      "matches": 88,
+      "provisional": false,
+      "rating": 1487.9
+    },
+    "Getafe CF": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2024-08-15T17:00:00Z",
+      "last_match": "2026-11-22T20:00:00Z",
+      "matches": 89,
+      "provisional": false,
+      "rating": 1464.0
+    },
+    "Gil Vicente FC": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2024-08-10T19:30:00Z",
+      "last_match": "2026-11-08T15:30:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1520.5
+    },
+    "Girona FC": {
+      "competitions": [
+        "CL",
+        "PD"
+      ],
+      "first_match": "2024-08-15T19:30:00Z",
+      "last_match": "2026-05-23T19:00:00Z",
+      "matches": 84,
+      "provisional": false,
+      "rating": 1444.1
+    },
+    "Go Ahead Eagles": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2024-08-11T12:30:00Z",
+      "last_match": "2026-11-22T15:45:00Z",
+      "matches": 81,
+      "provisional": false,
+      "rating": 1479.7
+    },
+    "Hamburger SV": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2025-08-24T15:30:00Z",
+      "last_match": "2026-11-22T16:30:00Z",
+      "matches": 44,
+      "provisional": false,
+      "rating": 1467.3
+    },
+    "Hellas Verona FC": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2024-08-18T16:30:00Z",
+      "last_match": "2026-05-24T18:45:00Z",
+      "matches": 76,
+      "provisional": false,
+      "rating": 1342.5
+    },
+    "Heracles Almelo": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2024-08-11T10:15:00Z",
+      "last_match": "2026-05-17T12:30:00Z",
+      "matches": 68,
+      "provisional": false,
+      "rating": 1319.4
+    },
+    "Holstein Kiel": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2024-08-24T13:30:00Z",
+      "last_match": "2025-05-17T13:30:00Z",
+      "matches": 34,
+      "provisional": false,
+      "rating": 1400.4
+    },
+    "Hull City AFC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2026-08-22T11:30:00Z",
+      "last_match": "2026-11-22T14:00:00Z",
+      "matches": 11,
+      "provisional": false,
+      "rating": 1519.4
+    },
+    "Ipswich Town FC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2024-08-17T11:30:00Z",
+      "last_match": "2026-11-21T15:00:00Z",
+      "matches": 49,
+      "provisional": false,
+      "rating": 1371.1
+    },
+    "Juventus FC": {
+      "competitions": [
+        "CL",
+        "SA"
+      ],
+      "first_match": "2024-08-19T18:45:00Z",
+      "last_match": "2026-11-22T11:30:00Z",
+      "matches": 108,
+      "provisional": false,
+      "rating": 1618.4
+    },
+    "LASK Linz": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2026-09-08T16:45:00Z",
+      "last_match": "2026-11-03T20:00:00Z",
+      "matches": 4,
+      "provisional": true,
+      "rating": 1509.8
+    },
+    "Le Havre AC": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2024-08-16T18:45:00Z",
+      "last_match": "2026-11-20T19:45:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1373.2
+    },
+    "Le Mans FC": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2026-08-22T18:45:00Z",
+      "last_match": "2026-11-22T19:45:00Z",
+      "matches": 11,
+      "provisional": false,
+      "rating": 1495.9
+    },
+    "Leeds United FC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2025-08-18T19:00:00Z",
+      "last_match": "2026-11-21T15:00:00Z",
+      "matches": 49,
+      "provisional": false,
+      "rating": 1579.6
+    },
+    "Leicester City FC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2024-08-19T19:00:00Z",
+      "last_match": "2025-05-25T15:00:00Z",
+      "matches": 38,
+      "provisional": false,
+      "rating": 1351.5
+    },
+    "Levante UD": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2025-08-16T19:30:00Z",
+      "last_match": "2026-11-23T20:00:00Z",
+      "matches": 51,
+      "provisional": false,
+      "rating": 1473.5
+    },
+    "Lille OSC": {
+      "competitions": [
+        "CL",
+        "FL1"
+      ],
+      "first_match": "2024-08-17T17:00:00Z",
+      "last_match": "2026-11-21T19:45:00Z",
+      "matches": 93,
+      "provisional": false,
+      "rating": 1600.3
+    },
+    "Liverpool FC": {
+      "competitions": [
+        "CL",
+        "PL"
+      ],
+      "first_match": "2024-08-17T11:30:00Z",
+      "last_match": "2026-11-22T16:30:00Z",
+      "matches": 113,
+      "provisional": false,
+      "rating": 1645.8
+    },
+    "Manchester City FC": {
+      "competitions": [
+        "CL",
+        "PL"
+      ],
+      "first_match": "2024-08-18T15:30:00Z",
+      "last_match": "2026-11-21T12:30:00Z",
+      "matches": 111,
+      "provisional": false,
+      "rating": 1687.5
+    },
+    "Manchester United FC": {
+      "competitions": [
+        "CL",
+        "PL"
+      ],
+      "first_match": "2024-08-16T19:00:00Z",
+      "last_match": "2026-11-22T16:30:00Z",
+      "matches": 91,
+      "provisional": false,
+      "rating": 1566.3
+    },
+    "Montpellier HSC": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2024-08-18T15:00:00Z",
+      "last_match": "2025-05-17T19:00:00Z",
+      "matches": 33,
+      "provisional": false,
+      "rating": 1317.7
+    },
+    "Moreirense FC": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2024-08-11T17:00:00Z",
+      "last_match": "2026-11-07T20:30:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1466.7
+    },
+    "M\u00e1laga CF": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2026-08-19T19:00:00Z",
+      "last_match": "2026-11-22T17:30:00Z",
+      "matches": 13,
+      "provisional": false,
+      "rating": 1408.4
+    },
+    "NAC Breda": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2024-08-09T18:00:00Z",
+      "last_match": "2026-05-17T12:30:00Z",
+      "matches": 68,
+      "provisional": false,
+      "rating": 1407.4
+    },
+    "NEC": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2024-08-10T16:45:00Z",
+      "last_match": "2026-11-21T15:30:00Z",
+      "matches": 81,
+      "provisional": false,
+      "rating": 1532.5
+    },
+    "Newcastle United FC": {
+      "competitions": [
+        "CL",
+        "PL"
+      ],
+      "first_match": "2024-08-17T14:00:00Z",
+      "last_match": "2026-11-21T17:30:00Z",
+      "matches": 99,
+      "provisional": false,
+      "rating": 1544.4
+    },
+    "Nottingham Forest FC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2024-08-17T14:00:00Z",
+      "last_match": "2026-11-21T15:00:00Z",
+      "matches": 87,
+      "provisional": false,
+      "rating": 1497.8
+    },
+    "OGC Nice": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2024-08-18T13:00:00Z",
+      "last_match": "2026-11-21T16:15:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1510.5
+    },
+    "Olympique Lyonnais": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2024-08-18T18:45:00Z",
+      "last_match": "2026-11-21T19:45:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1607.3
+    },
+    "Olympique de Marseille": {
+      "competitions": [
+        "CL",
+        "FL1"
+      ],
+      "first_match": "2024-08-17T15:00:00Z",
+      "last_match": "2026-11-22T19:45:00Z",
+      "matches": 87,
+      "provisional": false,
+      "rating": 1569.4
+    },
+    "PAE AEK": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2026-09-08T16:45:00Z",
+      "last_match": "2026-11-04T17:45:00Z",
+      "matches": 4,
+      "provisional": true,
+      "rating": 1487.7
+    },
+    "PAE Olympiakos SFP": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2025-09-17T16:45:00Z",
+      "last_match": "2026-02-24T20:00:00Z",
+      "matches": 10,
+      "provisional": false,
+      "rating": 1532.2
+    },
+    "PEC Zwolle": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2024-08-11T12:30:00Z",
+      "last_match": "2026-11-21T20:00:00Z",
+      "matches": 81,
+      "provisional": false,
+      "rating": 1459.3
+    },
+    "PSV": {
+      "competitions": [
+        "CL",
+        "DED"
+      ],
+      "first_match": "2024-08-10T19:00:00Z",
+      "last_match": "2026-11-21T15:30:00Z",
+      "matches": 105,
+      "provisional": false,
+      "rating": 1691.8
+    },
+    "Paphos FC": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2025-09-17T16:45:00Z",
+      "last_match": "2026-01-28T20:00:00Z",
+      "matches": 8,
+      "provisional": true,
+      "rating": 1506.7
+    },
+    "Paris FC": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2025-08-17T15:15:00Z",
+      "last_match": "2026-11-22T14:00:00Z",
+      "matches": 45,
+      "provisional": false,
+      "rating": 1603.6
+    },
+    "Paris Saint-Germain FC": {
+      "competitions": [
+        "CL",
+        "FL1"
+      ],
+      "first_match": "2024-08-16T18:45:00Z",
+      "last_match": "2026-11-21T16:15:00Z",
+      "matches": 117,
+      "provisional": false,
+      "rating": 1823.2
+    },
+    "Parma Calcio 1913": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2024-08-17T16:30:00Z",
+      "last_match": "2026-11-21T17:00:00Z",
+      "matches": 88,
+      "provisional": false,
+      "rating": 1436.9
+    },
+    "Qaraba\u011f A\u011fdam FK": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2025-09-16T19:00:00Z",
+      "last_match": "2026-02-24T20:00:00Z",
+      "matches": 10,
+      "provisional": false,
+      "rating": 1485.2
+    },
+    "RB Leipzig": {
+      "competitions": [
+        "BL1",
+        "CL"
+      ],
+      "first_match": "2024-08-24T13:30:00Z",
+      "last_match": "2026-11-21T14:30:00Z",
+      "matches": 90,
+      "provisional": false,
+      "rating": 1609.8
+    },
+    "RC Celta de Vigo": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2024-08-16T17:00:00Z",
+      "last_match": "2026-11-21T20:00:00Z",
+      "matches": 89,
+      "provisional": false,
+      "rating": 1502.7
+    },
+    "RC Deportivo La Coru\u00f1a": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2026-08-17T19:00:00Z",
+      "last_match": "2026-11-21T13:00:00Z",
+      "matches": 13,
+      "provisional": false,
+      "rating": 1485.9
+    },
+    "RC Strasbourg Alsace": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2024-08-18T15:00:00Z",
+      "last_match": "2026-11-21T19:45:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1516.5
+    },
+    "RCD Espanyol de Barcelona": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2024-08-19T17:00:00Z",
+      "last_match": "2026-11-20T20:00:00Z",
+      "matches": 89,
+      "provisional": false,
+      "rating": 1455.7
+    },
+    "RCD Mallorca": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2024-08-18T19:30:00Z",
+      "last_match": "2026-05-23T19:00:00Z",
+      "matches": 76,
+      "provisional": false,
+      "rating": 1460.6
+    },
+    "RKC Waalwijk": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2024-08-10T19:00:00Z",
+      "last_match": "2025-05-18T12:30:00Z",
+      "matches": 34,
+      "provisional": false,
+      "rating": 1403.6
+    },
+    "Racing Club de Lens": {
+      "competitions": [
+        "CL",
+        "FL1"
+      ],
+      "first_match": "2024-08-18T15:00:00Z",
+      "last_match": "2026-11-21T19:45:00Z",
+      "matches": 83,
+      "provisional": false,
+      "rating": 1556.0
+    },
+    "Rayo Vallecano de Madrid": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2024-08-18T17:00:00Z",
+      "last_match": "2026-11-21T15:15:00Z",
+      "matches": 88,
+      "provisional": false,
+      "rating": 1494.1
+    },
+    "Real Betis Balompi\u00e9": {
+      "competitions": [
+        "CL",
+        "PD"
+      ],
+      "first_match": "2024-08-15T19:30:00Z",
+      "last_match": "2026-11-21T17:30:00Z",
+      "matches": 93,
+      "provisional": false,
+      "rating": 1659.7
+    },
+    "Real Madrid CF": {
+      "competitions": [
+        "CL",
+        "PD"
+      ],
+      "first_match": "2024-08-18T19:30:00Z",
+      "last_match": "2026-11-21T20:00:00Z",
+      "matches": 121,
+      "provisional": false,
+      "rating": 1791.4
+    },
+    "Real Oviedo": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2025-08-15T19:30:00Z",
+      "last_match": "2026-05-23T19:00:00Z",
+      "matches": 38,
+      "provisional": false,
+      "rating": 1398.7
+    },
+    "Real Racing Club de Santander": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2026-08-16T15:00:00Z",
+      "last_match": "2026-11-22T15:15:00Z",
+      "matches": 13,
+      "provisional": false,
+      "rating": 1503.8
+    },
+    "Real Sociedad de F\u00fatbol": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2024-08-18T17:00:00Z",
+      "last_match": "2026-11-22T15:15:00Z",
+      "matches": 89,
+      "provisional": false,
+      "rating": 1515.4
+    },
+    "Real Valladolid CF": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2024-08-19T17:00:00Z",
+      "last_match": "2025-05-24T16:30:00Z",
+      "matches": 38,
+      "provisional": false,
+      "rating": 1268.1
+    },
+    "Rio Ave FC": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2024-08-09T19:15:00Z",
+      "last_match": "2026-11-08T20:30:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1392.3
+    },
+    "Royale Union Saint-Gilloise": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2025-09-16T16:45:00Z",
+      "last_match": "2026-01-28T20:00:00Z",
+      "matches": 8,
+      "provisional": true,
+      "rating": 1512.2
+    },
+    "SBV Excelsior": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2025-08-09T14:30:00Z",
+      "last_match": "2026-11-21T17:45:00Z",
+      "matches": 47,
+      "provisional": false,
+      "rating": 1459.8
+    },
+    "SC Cambuur-Leeuwarden": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2026-08-07T18:00:00Z",
+      "last_match": "2026-11-21T17:45:00Z",
+      "matches": 13,
+      "provisional": false,
+      "rating": 1517.6
+    },
+    "SC Farense": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2024-08-11T17:00:00Z",
+      "last_match": "2025-05-17T17:00:00Z",
+      "matches": 34,
+      "provisional": false,
+      "rating": 1410.4
+    },
+    "SC Freiburg": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2024-08-24T13:30:00Z",
+      "last_match": "2026-11-21T14:30:00Z",
+      "matches": 78,
+      "provisional": false,
+      "rating": 1586.2
+    },
+    "SC Heerenveen": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2024-08-11T14:45:00Z",
+      "last_match": "2026-11-21T20:00:00Z",
+      "matches": 81,
+      "provisional": false,
+      "rating": 1591.4
+    },
+    "SC Paderborn 07": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2026-08-29T13:30:00Z",
+      "last_match": "2026-11-21T14:30:00Z",
+      "matches": 10,
+      "provisional": false,
+      "rating": 1485.4
+    },
+    "SK Slavia Praha": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2025-09-17T16:45:00Z",
+      "last_match": "2026-11-04T20:00:00Z",
+      "matches": 12,
+      "provisional": false,
+      "rating": 1435.7
+    },
+    "SK Sturm Graz": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2024-09-19T19:00:00Z",
+      "last_match": "2025-01-29T20:00:00Z",
+      "matches": 8,
+      "provisional": true,
+      "rating": 1463.4
+    },
+    "SS Lazio": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2024-08-18T18:45:00Z",
+      "last_match": "2026-11-21T14:00:00Z",
+      "matches": 88,
+      "provisional": false,
+      "rating": 1648.2
+    },
+    "SSC Napoli": {
+      "competitions": [
+        "CL",
+        "SA"
+      ],
+      "first_match": "2024-08-18T16:30:00Z",
+      "last_match": "2026-11-21T19:45:00Z",
+      "matches": 100,
+      "provisional": false,
+      "rating": 1591.9
+    },
+    "SV 07 Elversberg": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2026-08-29T13:30:00Z",
+      "last_match": "2026-11-21T14:30:00Z",
+      "matches": 10,
+      "provisional": false,
+      "rating": 1504.7
+    },
+    "SV Werder Bremen": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2024-08-24T13:30:00Z",
+      "last_match": "2026-11-22T16:30:00Z",
+      "matches": 78,
+      "provisional": false,
+      "rating": 1498.9
+    },
+    "Sabah FK": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2026-09-10T19:00:00Z",
+      "last_match": "2026-11-04T20:00:00Z",
+      "matches": 4,
+      "provisional": true,
+      "rating": 1479.7
+    },
+    "Sevilla FC": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2024-08-16T19:30:00Z",
+      "last_match": "2026-11-21T17:30:00Z",
+      "matches": 89,
+      "provisional": false,
+      "rating": 1495.3
+    },
+    "Southampton FC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2024-08-17T14:00:00Z",
+      "last_match": "2025-05-25T15:00:00Z",
+      "matches": 38,
+      "provisional": false,
+      "rating": 1291.0
+    },
+    "Sparta Rotterdam": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2024-08-11T10:15:00Z",
+      "last_match": "2026-11-22T13:30:00Z",
+      "matches": 81,
+      "provisional": false,
+      "rating": 1434.3
+    },
+    "Sport Lisboa e Benfica": {
+      "competitions": [
+        "CL",
+        "PPL"
+      ],
+      "first_match": "2024-08-11T17:00:00Z",
+      "last_match": "2026-11-08T20:30:00Z",
+      "matches": 101,
+      "provisional": false,
+      "rating": 1741.6
+    },
+    "Sporting Clube de Braga": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2024-08-11T19:30:00Z",
+      "last_match": "2026-11-08T20:30:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1570.6
+    },
+    "Sporting Clube de Portugal": {
+      "competitions": [
+        "CL",
+        "PPL"
+      ],
+      "first_match": "2024-08-09T19:15:00Z",
+      "last_match": "2026-11-07T20:30:00Z",
+      "matches": 105,
+      "provisional": false,
+      "rating": 1713.2
+    },
+    "Stade Brestois 29": {
+      "competitions": [
+        "CL",
+        "FL1"
+      ],
+      "first_match": "2024-08-17T15:00:00Z",
+      "last_match": "2026-11-21T19:45:00Z",
+      "matches": 89,
+      "provisional": false,
+      "rating": 1524.0
+    },
+    "Stade Rennais FC 1901": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2024-08-18T18:45:00Z",
+      "last_match": "2026-11-22T16:15:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1572.5
+    },
+    "Stade de Reims": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2024-08-17T17:00:00Z",
+      "last_match": "2025-05-17T19:00:00Z",
+      "matches": 34,
+      "provisional": false,
+      "rating": 1406.2
+    },
+    "Sunderland AFC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2025-08-16T14:00:00Z",
+      "last_match": "2026-11-21T15:00:00Z",
+      "matches": 49,
+      "provisional": false,
+      "rating": 1514.3
+    },
+    "TSG Hoffenheim": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2024-08-24T13:30:00Z",
+      "last_match": "2026-11-21T14:30:00Z",
+      "matches": 78,
+      "provisional": false,
+      "rating": 1515.6
+    },
+    "Telstar 1963": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2025-08-10T12:30:00Z",
+      "last_match": "2026-11-21T20:00:00Z",
+      "matches": 47,
+      "provisional": false,
+      "rating": 1448.7
+    },
+    "Torino FC": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2024-08-17T18:45:00Z",
+      "last_match": "2026-11-21T19:45:00Z",
+      "matches": 88,
+      "provisional": false,
+      "rating": 1464.4
+    },
+    "Tottenham Hotspur FC": {
+      "competitions": [
+        "CL",
+        "PL"
+      ],
+      "first_match": "2024-08-19T19:00:00Z",
+      "last_match": "2026-11-21T15:00:00Z",
+      "matches": 97,
+      "provisional": false,
+      "rating": 1515.7
+    },
+    "Toulouse FC": {
+      "competitions": [
+        "FL1"
+      ],
+      "first_match": "2024-08-18T15:00:00Z",
+      "last_match": "2026-11-21T19:45:00Z",
+      "matches": 78,
+      "provisional": false,
+      "rating": 1529.8
+    },
+    "UD Las Palmas": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2024-08-16T19:30:00Z",
+      "last_match": "2025-05-24T16:30:00Z",
+      "matches": 38,
+      "provisional": false,
+      "rating": 1371.8
+    },
+    "US Cremonese": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2025-08-23T18:45:00Z",
+      "last_match": "2026-05-24T18:45:00Z",
+      "matches": 38,
+      "provisional": false,
+      "rating": 1403.3
+    },
+    "US Lecce": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2024-08-19T16:30:00Z",
+      "last_match": "2026-11-21T14:00:00Z",
+      "matches": 88,
+      "provisional": false,
+      "rating": 1407.8
+    },
+    "US Sassuolo Calcio": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2025-08-23T16:30:00Z",
+      "last_match": "2026-11-22T14:00:00Z",
+      "matches": 50,
+      "provisional": false,
+      "rating": 1428.9
+    },
+    "Udinese Calcio": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2024-08-18T16:30:00Z",
+      "last_match": "2026-11-22T14:00:00Z",
+      "matches": 88,
+      "provisional": false,
+      "rating": 1414.3
+    },
+    "Valencia CF": {
+      "competitions": [
+        "PD"
+      ],
+      "first_match": "2024-08-17T19:30:00Z",
+      "last_match": "2026-11-21T15:15:00Z",
+      "matches": 89,
+      "provisional": false,
+      "rating": 1497.8
+    },
+    "Venezia FC": {
+      "competitions": [
+        "SA"
+      ],
+      "first_match": "2024-08-18T18:45:00Z",
+      "last_match": "2026-11-22T11:30:00Z",
+      "matches": 50,
+      "provisional": false,
+      "rating": 1364.7
+    },
+    "VfB Stuttgart": {
+      "competitions": [
+        "BL1",
+        "CL"
+      ],
+      "first_match": "2024-08-24T13:30:00Z",
+      "last_match": "2026-11-21T17:30:00Z",
+      "matches": 90,
+      "provisional": false,
+      "rating": 1570.5
+    },
+    "VfL Bochum 1848": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2024-08-24T13:30:00Z",
+      "last_match": "2025-05-17T13:30:00Z",
+      "matches": 33,
+      "provisional": false,
+      "rating": 1384.5
+    },
+    "VfL Wolfsburg": {
+      "competitions": [
+        "BL1"
+      ],
+      "first_match": "2024-08-25T13:30:00Z",
+      "last_match": "2026-05-16T13:30:00Z",
+      "matches": 68,
+      "provisional": false,
+      "rating": 1405.2
+    },
+    "Viking FK": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2026-09-09T16:45:00Z",
+      "last_match": "2026-11-04T20:00:00Z",
+      "matches": 4,
+      "provisional": true,
+      "rating": 1505.4
+    },
+    "Villarreal CF": {
+      "competitions": [
+        "CL",
+        "PD"
+      ],
+      "first_match": "2024-08-19T19:30:00Z",
+      "last_match": "2026-11-22T13:00:00Z",
+      "matches": 101,
+      "provisional": false,
+      "rating": 1528.5
+    },
+    "Vit\u00f3ria SC": {
+      "competitions": [
+        "PPL"
+      ],
+      "first_match": "2024-08-12T19:15:00Z",
+      "last_match": "2026-11-08T18:00:00Z",
+      "matches": 79,
+      "provisional": false,
+      "rating": 1442.0
+    },
+    "West Ham United FC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2024-08-17T16:30:00Z",
+      "last_match": "2026-05-24T15:00:00Z",
+      "matches": 76,
+      "provisional": false,
+      "rating": 1487.8
+    },
+    "Willem II Tilburg": {
+      "competitions": [
+        "DED"
+      ],
+      "first_match": "2024-08-10T14:30:00Z",
+      "last_match": "2026-11-22T11:15:00Z",
+      "matches": 47,
+      "provisional": false,
+      "rating": 1300.9
+    },
+    "Wolverhampton Wanderers FC": {
+      "competitions": [
+        "PL"
+      ],
+      "first_match": "2024-08-17T14:00:00Z",
+      "last_match": "2026-05-24T15:00:00Z",
+      "matches": 76,
+      "provisional": false,
+      "rating": 1390.5
+    },
+    "\u0160K Slovan Bratislava": {
+      "competitions": [
+        "CL"
+      ],
+      "first_match": "2024-09-18T19:00:00Z",
+      "last_match": "2026-11-03T20:00:00Z",
+      "matches": 12,
+      "provisional": false,
+      "rating": 1382.8
+    }
+  },
+  "generated_from": {
+    "aliases": {
+      "FC St. Pauli 1910": "FC St. Pauli",
+      "TSG 1899 Hoffenheim": "TSG Hoffenheim"
+    },
+    "competitions": [
+      "PL",
+      "PD",
+      "BL1",
+      "SA",
+      "FL1",
+      "CL",
+      "DED",
+      "PPL"
+    ],
+    "matches_replayed": 5938,
+    "provisional_threshold": 10,
+    "seasons": [
+      "2024/25",
+      "2025/26",
+      "2026/27"
+    ],
+    "source": "football-data.org v4"
+  }
+}

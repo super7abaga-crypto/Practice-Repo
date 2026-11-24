@@ -36,6 +36,7 @@ Run:
     (or: python serve.py)
 """
 
+import json
 import os
 import shutil
 import sys
@@ -76,6 +77,37 @@ storage.RATINGS_FILE = str(RATINGS_PATH)
 # The web app never writes ratings (recording stays CLI-only), so the snapshot
 # stays valid for the life of the deployment. PREVIEW_SEED=0 disables it.
 SNAPSHOT_PATH = BASE_DIR / "data" / "ratings_snapshot.json"
+
+# Provenance for every rating: how many finished matches produced it and from
+# which competitions. Optional — a deployment without the file still works,
+# it simply cannot label clubs as provisional.
+PROVENANCE_PATH = BASE_DIR / "data" / "ratings_provenance.json"
+
+
+def load_provenance() -> dict:
+    """Per-club match counts, or {} when the file is absent or unreadable."""
+    try:
+        payload = json.loads(PROVENANCE_PATH.read_text())
+    except (OSError, ValueError):
+        return {}
+    clubs = payload.get("clubs")
+    return clubs if isinstance(clubs, dict) else {}
+
+
+def _team_detail(team: str, prov: dict) -> dict:
+    """Rating metadata for one club, safe when provenance is missing.
+
+    A club with no provenance is reported as provisional: absence of evidence
+    must never be presented as a confident rating.
+    """
+    entry = prov.get(team) or {}
+    matches = entry.get("matches")
+    return {
+        "matches_played": matches,
+        "provisional": bool(entry.get("provisional", True)) if matches is not None else True,
+        "competitions": entry.get("competitions"),
+        "through": entry.get("last_match"),
+    }
 
 
 def seed_ratings_if_missing() -> bool:
@@ -245,8 +277,9 @@ def health():
 @app.get("/api/ratings")
 def ratings():
     data = load_ratings()
+    prov = load_provenance()
     teams = sorted(
-        ({"team": t, "rating": r} for t, r in data.items()),
+        ({"team": t, "rating": r, **_team_detail(t, prov)} for t, r in data.items()),
         key=lambda x: x["rating"],
         reverse=True,
     )
@@ -256,6 +289,7 @@ def ratings():
         "min": min((t["rating"] for t in teams), default=None),
         "max": max((t["rating"] for t in teams), default=None),
         "default_rating": DEFAULT_RATING,
+        "provisional_count": sum(1 for t in teams if t["provisional"]),
     }
 
 
@@ -275,6 +309,7 @@ def predict(
         )
 
     data = load_ratings()
+    prov = load_provenance()
     home_rating = get_rating(data, home)
     away_rating = get_rating(data, away)
     probs = match_probabilities(home_rating, away_rating)
@@ -287,6 +322,12 @@ def predict(
         "rating_gap": round(home_rating - away_rating, 1),
         "home_is_unrated": home not in data,
         "away_is_unrated": away not in data,
+        # How much history each rating rests on. A provisional flag means the
+        # rating is thin and the probabilities should be read as rough.
+        "home_matches_played": _team_detail(home, prov)["matches_played"],
+        "away_matches_played": _team_detail(away, prov)["matches_played"],
+        "home_provisional": _team_detail(home, prov)["provisional"],
+        "away_provisional": _team_detail(away, prov)["provisional"],
         "probabilities": probs,
         "lean": _lean(probs, home, away),
     }

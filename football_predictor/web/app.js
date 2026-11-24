@@ -304,7 +304,9 @@
         const width = 8 + ((t.rating - lo) / span) * 92; // keep a visible minimum
         return `<tr>
           <td class="cell-rank" data-label="Rank">${String(state.ratings.indexOf(t) + 1).padStart(2, "0")}</td>
-          <td class="cell-team" data-label="Team">${escapeHtml(t.team)}</td>
+          <td class="cell-team" data-label="Team">${escapeHtml(t.team)}${t.provisional
+            ? ` <span class="badge stage" title="Only ${Number(t.matches_played) || 0} finished matches behind this rating">provisional</span>`
+            : ""}</td>
           <td class="cell-bar" data-label="Relative">
             <div class="rating-bar">
               <span class="track"><span class="fill" style="width:${width.toFixed(1)}%"></span></span>
@@ -361,12 +363,12 @@
         <div class="team-row">
           <div class="team">
             <div class="team-name">${escapeHtml(d.home_team)}</div>
-            <div class="team-meta">home · ${Math.round(d.home_rating)}</div>
+            <div class="team-meta">home · ${Math.round(d.home_rating)}${d.home_provisional ? " · provisional" : ""}</div>
           </div>
           <span class="versus">VS</span>
           <div class="team team-away">
             <div class="team-name">${escapeHtml(d.away_team)}</div>
-            <div class="team-meta">away · ${Math.round(d.away_rating)}</div>
+            <div class="team-meta">away · ${Math.round(d.away_rating)}${d.away_provisional ? " · provisional" : ""}</div>
           </div>
         </div>
       </div>
