@@ -165,7 +165,7 @@ def test_missing_ratings_file_yields_empty_state(client, monkeypatch):
     assert pred["home_is_unrated"] is True
 
 
-@pytest.mark.parametrize("code", ["PL", "PD", "BL1", "SA", "FL1"])
+@pytest.mark.parametrize("code", ["PL", "PD", "BL1", "SA", "FL1", "CL"])
 def test_supported_competition_codes_are_accepted(client, monkeypatch, code):
     monkeypatch.setenv("FOOTBALL_DATA_API_KEY", "test-key-not-real")
 
@@ -456,3 +456,131 @@ def test_api_is_read_only_no_write_endpoints():
             if extra:
                 offenders.append((route.path, sorted(extra)))
     assert not offenders, f"write-capable endpoints exist: {offenders}"
+
+
+# ==========================================================================
+# UEFA Champions League (cup competition with stages)
+# ==========================================================================
+
+
+def _raw_match(stage="LEAGUE_STAGE", status="TIMED", matchday=5,
+               full=None, duration="REGULAR", penalties=None, winner=None):
+    """Build a raw football-data.org match dict, shaped like the real payload."""
+    return {
+        "utcDate": "2026-11-24T17:45:00Z",
+        "status": status,
+        "stage": stage,
+        "group": None,
+        "matchday": matchday,
+        "homeTeam": {"name": "Galatasaray SK"},
+        "awayTeam": {"name": "Aston Villa FC"},
+        "score": {
+            "winner": winner,
+            "duration": duration,
+            "fullTime": {"home": (full[0] if full else None),
+                         "away": (full[1] if full else None)},
+            "penalties": ({"home": penalties[0], "away": penalties[1]}
+                          if penalties else {"home": None, "away": None}),
+        },
+    }
+
+
+def _cl_client(client, monkeypatch, matches):
+    monkeypatch.setenv("FOOTBALL_DATA_API_KEY", "test-key-not-real")
+    import serve
+    calls = []
+
+    def fake_fetch(key, competition, date_from=None, date_to=None):
+        calls.append(competition)
+        return matches
+
+    monkeypatch.setattr(serve, "fetch_matches", fake_fetch)
+    return calls
+
+
+def test_champions_league_is_requested_upstream_as_cl(client, monkeypatch):
+    calls = _cl_client(client, monkeypatch, [])
+    r = client.get("/api/matches", params={"competition": "CL"})
+    assert r.status_code == 200
+    assert calls == ["CL"]
+    assert r.json()["competition"] == "CL"
+
+
+def test_champions_league_response_carries_stage_and_score(client, monkeypatch):
+    _cl_client(client, monkeypatch, [_raw_match()])
+    m = client.get("/api/matches", params={"competition": "CL"}).json()["matches"][0]
+    assert m["stage"] == "LEAGUE_STAGE"
+    assert m["stage_label"] == "League phase"
+    assert m["matchday"] == 5
+    assert m["score"]["home"] is None
+
+
+@pytest.mark.parametrize("stage,label", [
+    ("LEAGUE_STAGE", "League phase"),
+    ("GROUP_STAGE", "Group stage"),
+    ("PLAYOFFS", "Play-offs"),
+    ("LAST_16", "Round of 16"),
+    ("QUARTER_FINALS", "Quarter-finals"),
+    ("SEMI_FINALS", "Semi-finals"),
+    ("FINAL", "Final"),
+    ("THIRD_PLACE", "Third-place match"),
+    ("SOME_FUTURE_ROUND", "Some Future Round"),
+])
+def test_stage_labels(client, monkeypatch, stage, label):
+    _cl_client(client, monkeypatch, [_raw_match(stage=stage)])
+    m = client.get("/api/matches", params={"competition": "CL"}).json()["matches"][0]
+    assert m["stage_label"] == label
+
+
+def test_knockout_on_penalties_keeps_engine_semantics(client, monkeypatch):
+    """Level after 120 minutes is still a draw for rating purposes.
+
+    The shootout winner is carried separately for display only; parse_result()
+    and the Elo path are untouched.
+    """
+    _cl_client(client, monkeypatch, [_raw_match(
+        stage="SEMI_FINALS", status="FINISHED", matchday=None,
+        full=(1, 1), duration="PENALTY_SHOOTOUT", penalties=(3, 4),
+        winner="AWAY_TEAM")])
+    m = client.get("/api/matches", params={"competition": "CL"}).json()["matches"][0]
+    assert m["result"] == "draw"
+    assert m["score"]["penalties"] == {"home": 3, "away": 4}
+    assert m["score"]["winner"] == "AWAY_TEAM"
+    assert m["stage_label"] == "Semi-finals"
+
+
+def test_extra_time_result_is_reported(client, monkeypatch):
+    _cl_client(client, monkeypatch, [_raw_match(
+        stage="FINAL", status="FINISHED", matchday=None,
+        full=(2, 1), duration="EXTRA_TIME", winner="HOME_TEAM")])
+    m = client.get("/api/matches", params={"competition": "CL"}).json()["matches"][0]
+    assert m["result"] == "home_win"
+    assert m["score"]["duration"] == "EXTRA_TIME"
+    assert m["score"]["penalties"] is None
+
+
+def test_champions_league_upstream_failure_returns_502(client, monkeypatch):
+    monkeypatch.setenv("FOOTBALL_DATA_API_KEY", "test-key-not-real")
+    import serve
+
+    def boom(*a, **k):
+        raise RuntimeError("upstream exploded")
+
+    monkeypatch.setattr(serve, "fetch_matches", boom)
+    r = client.get("/api/matches", params={"competition": "CL"})
+    assert r.status_code == 502
+    assert r.json()["detail"]["code"] == "upstream_error"
+
+
+def test_league_competitions_keep_their_existing_behaviour(client, monkeypatch):
+    """Existing leagues must not gain cup staging or lose fields."""
+    _cl_client(client, monkeypatch, [_raw_match(
+        stage="REGULAR_SEASON", matchday=12, status="FINISHED",
+        full=(2, 0), winner="HOME_TEAM")])
+    body = client.get("/api/matches", params={"competition": "PL"}).json()
+    m = body["matches"][0]
+    assert m["stage"] == "REGULAR_SEASON"
+    assert m["stage_label"] == "Regular season"
+    assert m["result"] == "home_win"
+    assert m["probabilities"]["home_win"] > 0
+    assert body["count"] == 1 and body["finished"] == 1

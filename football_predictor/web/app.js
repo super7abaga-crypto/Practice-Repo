@@ -519,19 +519,46 @@
       ? when.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
       : "date TBC";
 
+    const sc = m.score || {};
+    const pens = sc.penalties || null;
+    const scored = sc.home != null && sc.away != null;
+
+    // Cup ties carry a stage, not a plain matchday. Show it so a semi-final is
+    // never mistaken for a league fixture; leagues keep their old look.
+    let stageChip = "";
+    if (m.stage && m.stage !== "REGULAR_SEASON" && m.stage_label) {
+      const md = (m.stage === "LEAGUE_STAGE" || m.stage === "GROUP_STAGE") && m.matchday
+        ? ` · MD ${m.matchday}` : "";
+      stageChip = `<span class="badge stage">${escapeHtml(m.stage_label + md)}</span>`;
+    }
+
     let badge = '<span class="badge">Scheduled</span>';
-    if (m.result === "home_win") badge = '<span class="badge ok">Home win</span>';
+    if (pens) {
+      // Settled from the spot: level after 120 minutes, but a side went through.
+      badge = sc.winner === "AWAY_TEAM"
+        ? '<span class="badge ok">Away win</span>'
+        : '<span class="badge ok">Home win</span>';
+    }
+    else if (m.result === "home_win") badge = '<span class="badge ok">Home win</span>';
     else if (m.result === "away_win") badge = '<span class="badge ok">Away win</span>';
     else if (m.result === "draw") badge = '<span class="badge ok">Draw</span>';
     else if (m.status === "IN_PLAY" || m.status === "PAUSED") badge = '<span class="badge live">Live</span>';
 
+    let scoreLine = "";
+    if (scored) {
+      const suffix = pens ? ` ${pens.home}–${pens.away} pens`
+                   : sc.duration === "EXTRA_TIME" ? " aet" : "";
+      scoreLine = `<div class="fixture-score"><span>${sc.home}</span><span class="v">–</span><span>${sc.away}</span>${suffix ? `<span class="suffix">${escapeHtml(suffix)}</span>` : ""}</div>`;
+    }
+
     return `<article class="fixture">
-      <div class="fixture-top"><span>${escapeHtml(stamp)}</span>${badge}</div>
+      <div class="fixture-top"><span>${escapeHtml(stamp)}</span><span class="fixture-badges">${stageChip}${badge}</span></div>
       <div class="fixture-teams">
         <span class="t">${escapeHtml(m.home_team)}</span>
         <span class="v">VS</span>
         <span class="t">${escapeHtml(m.away_team)}</span>
       </div>
+      ${scoreLine}
       <div class="mini-stack" aria-hidden="true">
         <span class="s-home" style="width:${(p.home_win * 100).toFixed(1)}%"></span>
         <span class="s-draw" style="width:${(p.draw * 100).toFixed(1)}%"></span>
