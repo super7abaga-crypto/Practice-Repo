@@ -79,9 +79,23 @@ Runtime guards, not just documentation:
 | Naive base rate | 1.0528 | 0.6362 | 0.469 |
 
 The naive base rate uses the home/draw/away frequencies of the 2024/25 season
-(1,939 matches, 0.429/0.239/0.332) as constant probabilities. **It slightly
-beats the current snapshot** — the shipped ratings are, on this sample, no
-better than guessing the historical outcome mix.
+(1,939 matches, 0.429/0.239/0.332) as constant probabilities.
+
+The naive baseline and the previous snapshot are effectively indistinguishable
+on this sample, and neither dominates the other:
+
+| Metric | Naive base rate | Previous snapshot | Margin |
+| --- | --- | --- | --- |
+| Log loss (lower is better) | **1.0528** | 1.0538 | naive better by 0.0010 |
+| Brier (lower is better) | 0.6362 | **0.6338** | snapshot better by 0.0024 |
+| Accuracy (higher is better) | 0.469 | **0.471** | snapshot better by 0.2 pp |
+
+So the naive baseline is marginally better on **log loss only**, while the
+previous snapshot is marginally better on **Brier score and accuracy**. The
+margins are small enough that neither is a meaningful winner, and it would be
+wrong to describe the naive baseline as universally outperforming the previous
+snapshot. What is not marginal is the distance between the rebuild
+(0.9589 / 0.5642 / 0.547) and both of them.
 
 By competition (2026/27): the rebuild wins all six. Largest gains in SA
 (0.857 vs 1.044) and CL (0.880 vs 1.015); smallest in BL1 (1.011 vs 1.018).
