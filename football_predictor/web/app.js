@@ -534,6 +534,15 @@
       stageChip = `<span class="badge stage">${escapeHtml(m.stage_label + md)}</span>`;
     }
 
+    // A rating built from a handful of matches must not look as solid as one
+    // built from a hundred. Name the side, so the warning is actionable.
+    const provSides = [];
+    if (m.home_provisional) provSides.push("home");
+    if (m.away_provisional) provSides.push("away");
+    const provChip = provSides.length
+      ? `<span class="badge prov" title="Thin data: fewer than 10 finished matches behind this rating. Treat the percentages as a rough guide.">provisional ${escapeHtml(provSides.join(" + "))}</span>`
+      : "";
+
     let badge = '<span class="badge">Scheduled</span>';
     if (pens) {
       // Settled from the spot. Only an explicit winner may claim a win: DRAW,
@@ -556,7 +565,7 @@
     }
 
     return `<article class="fixture">
-      <div class="fixture-top"><span>${escapeHtml(stamp)}</span><span class="fixture-badges">${stageChip}${badge}</span></div>
+      <div class="fixture-top"><span>${escapeHtml(stamp)}</span><span class="fixture-badges">${stageChip}${provChip}${badge}</span></div>
       <div class="fixture-teams">
         <span class="t">${escapeHtml(m.home_team)}</span>
         <span class="v">VS</span>

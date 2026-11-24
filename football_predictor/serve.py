@@ -64,6 +64,7 @@ from live_data import (  # noqa: E402
     parse_result,
 )
 from storage import DEFAULT_RATING, get_rating, load_ratings  # noqa: E402
+from team_names import canonical  # noqa: E402  (shared lookup keys)
 
 # Bind the storage module's relative filename to an absolute path once, at
 # import. storage.py itself is untouched and its logic is unchanged — this
@@ -310,8 +311,12 @@ def predict(
 
     data = load_ratings()
     prov = load_provenance()
-    home_rating = get_rating(data, home)
-    away_rating = get_rating(data, away)
+    # Ratings are stored under one canonical spelling. Resolve on the key and
+    # keep the caller's text for display, so both "TSG Hoffenheim" and
+    # "TSG 1899 Hoffenheim" find the same rating instead of the 1500 default.
+    home_key, away_key = canonical(home), canonical(away)
+    home_rating = get_rating(data, home_key)
+    away_rating = get_rating(data, away_key)
     probs = match_probabilities(home_rating, away_rating)
 
     return {
@@ -320,14 +325,14 @@ def predict(
         "home_rating": round(home_rating, 1),
         "away_rating": round(away_rating, 1),
         "rating_gap": round(home_rating - away_rating, 1),
-        "home_is_unrated": home not in data,
-        "away_is_unrated": away not in data,
+        "home_is_unrated": home_key not in data,
+        "away_is_unrated": away_key not in data,
         # How much history each rating rests on. A provisional flag means the
         # rating is thin and the probabilities should be read as rough.
-        "home_matches_played": _team_detail(home, prov)["matches_played"],
-        "away_matches_played": _team_detail(away, prov)["matches_played"],
-        "home_provisional": _team_detail(home, prov)["provisional"],
-        "away_provisional": _team_detail(away, prov)["provisional"],
+        "home_matches_played": _team_detail(home_key, prov)["matches_played"],
+        "away_matches_played": _team_detail(away_key, prov)["matches_played"],
+        "home_provisional": _team_detail(home_key, prov)["provisional"],
+        "away_provisional": _team_detail(away_key, prov)["provisional"],
         "probabilities": probs,
         "lean": _lean(probs, home, away),
     }
@@ -370,17 +375,28 @@ def matches(
         )
 
     data = load_ratings()
+    prov = load_provenance()
     out = []
     for m in raw:
         home_team, away_team = get_team_names(m)
         result = parse_result(m)
-        probs = match_probabilities(
-            get_rating(data, home_team), get_rating(data, away_team)
-        )
+        # Display the upstream spelling, resolve the rating on the canonical one.
+        home_key, away_key = canonical(home_team), canonical(away_team)
+        home_rating = get_rating(data, home_key)
+        away_rating = get_rating(data, away_key)
+        home_detail = _team_detail(home_key, prov)
+        away_detail = _team_detail(away_key, prov)
+        probs = match_probabilities(home_rating, away_rating)
         out.append(
             {
                 "home_team": home_team,
                 "away_team": away_team,
+                "home_rating": round(home_rating, 1),
+                "away_rating": round(away_rating, 1),
+                "home_matches_played": home_detail["matches_played"],
+                "away_matches_played": away_detail["matches_played"],
+                "home_provisional": home_detail["provisional"],
+                "away_provisional": away_detail["provisional"],
                 "utc_date": m.get("utcDate"),
                 "status": m.get("status"),
                 "result": result,          # None until the match is finished

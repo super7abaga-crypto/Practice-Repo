@@ -26,6 +26,7 @@ sys.path.insert(0, str(BASE_DIR))
 from elo import match_probabilities   # noqa: E402  (engine, unmodified)
 from live_data import get_team_names  # noqa: E402
 from storage import DEFAULT_RATING, get_rating  # noqa: E402
+from team_names import canonical      # noqa: E402  (shared lookup keys)
 
 UI_COMPETITIONS = ["PL", "PD", "BL1", "SA", "FL1", "CL"]
 SEASON = 2026
@@ -52,8 +53,12 @@ def compare(before: dict, after: dict, cache_dir: Path) -> list[dict]:
         worst = (0.0, "")
         for m in matches:
             home, away = get_team_names(m)
-            b = probabilities(get_rating(before, home), get_rating(before, away))
-            a = probabilities(get_rating(after, home), get_rating(after, away))
+            # Resolve on canonical names: otherwise a club spelled differently
+            # by the provider is scored at the 1500 default in both rating sets
+            # and its fixtures silently drop out of the comparison.
+            hk, ak = canonical(home), canonical(away)
+            b = probabilities(get_rating(before, hk), get_rating(before, ak))
+            a = probabilities(get_rating(after, hk), get_rating(after, ak))
             d = max(abs(a[o] - b[o]) for o in OUTCOMES)
             deltas.append(d)
             if d >= 0.001:
@@ -98,6 +103,14 @@ def main() -> int:
         print(f"{r['competition']:5} {r['fixtures']:>8} {r['changed']:>8} {r['material']:>9} "
               f"{r['mean_max_delta']:>11.3f} {r['max_delta']:>7.3f}  "
               f"{r['identical_triples_before']:>10} -> {r['identical_triples_after']:<10}")
+    # Totals are summed from the rows above, never carried over by hand.
+    total_f = sum(r["fixtures"] for r in rows)
+    total_c = sum(r["changed"] for r in rows)
+    total_m = sum(r["material"] for r in rows)
+    total_b = sum(r["identical_triples_before"] for r in rows)
+    total_a = sum(r["identical_triples_after"] for r in rows)
+    print(f"{'TOTAL':5} {total_f:>8} {total_c:>8} {total_m:>9} {'':>11} {'':>7}  "
+          f"{total_b:>10} -> {total_a:<10}")
     return 0
 
 

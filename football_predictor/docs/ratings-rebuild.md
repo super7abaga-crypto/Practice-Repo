@@ -12,70 +12,94 @@ The Elo engine is **unchanged**: `elo.py`, `storage.py`, `live_data.py` and
 One source (football-data.org), one timeline, one replay:
 
 1. Fetch `PL, PD, BL1, SA, FL1, CL, DED, PPL` for 2024/25, 2025/26, 2026/27.
-2. Keep finished matches only; apply the club alias map.
+2. Keep finished matches only; apply the canonical club-name map.
 3. Merge every competition and sort globally by kickoff time.
 4. Replay through `elo.update_ratings()` — predict-then-update, in order.
 5. Emit `data/ratings_snapshot.json` and `data/ratings_provenance.json`.
 
 Rebuild with `python3 tools/build_ratings.py --cache-dir .cache/ratings`.
 
+## Canonical club names
+
+`team_names.py` holds the single alias map, used by the builder **and** the
+serving layer:
+
+| Provider spelling | Canonical |
+| --- | --- |
+| `TSG 1899 Hoffenheim` | `TSG Hoffenheim` |
+| `FC St. Pauli 1910` | `FC St. Pauli` |
+
+Display always keeps the provider's spelling; only the rating lookup key is
+canonicalised. Before this was fixed, `/api/matches` and `/api/predict`
+resolved on the raw name, missed, and silently returned the 1500 default — so
+those two clubs were scored as unknown teams while a real rating existed.
+
 ## Snapshot comparison
 
-Measured by `tools/compare_snapshots.py`, current-season fixtures:
+From `tools/compare_snapshots.py` (current-season fixtures, canonical lookups):
 
 | Comp | Fixtures | Changed | Material (≥2pp) | Mean max Δ | Max Δ | Identical triple before → after |
 | --- | --- | --- | --- | --- | --- | --- |
 | PL | 380 | 380 | 349 | 0.155 | 0.526 | 380 → 0 |
 | PD | 380 | 380 | 325 | 0.158 | 0.506 | 380 → 0 |
-| BL1 | 306 | 304 | 263 | 0.081 | 0.260 | 16 → 0 |
+| BL1 | 306 | 304 | 267 | 0.085 | 0.260 | 9 → 0 |
 | SA | 380 | 380 | 366 | 0.205 | 0.506 | 380 → 0 |
 | FL1 | 306 | 306 | 283 | 0.150 | 0.529 | 306 → 0 |
 | CL | 144 | 144 | 137 | 0.185 | 0.493 | 112 → 0 |
+| **Total** | **1,896** | **1,894** | **1,727** | | | **1,567 → 0** |
 
-The `40.7 / 25.0 / 34.3` signature (both teams at the 1500 default) drops from
-1,558 fixtures to zero.
+**Correction:** an earlier draft reported 1,558. The six rows always summed to
+1,567 once computed rather than carried by hand; the totals above are printed
+by the tool, not typed. Two BL1 fixtures remain unchanged because Union Berlin
+and Paderborn both moved by ~14.5 points, leaving their rating *gap* — and so
+their probabilities — identical to four decimal places.
 
-**This table measures display change, not accuracy.** Accuracy is below.
+This table measures **display change, not accuracy**. Accuracy is below.
 
 ## Historical evaluation
 
-Walk-forward, no leakage: each fixture is predicted from ratings built only
-from earlier kickoffs, then the result is applied. 8,427 finished matches
-loaded; 2,560 predictions evaluated over 2025/26 + 2026/27; 620 in the clean
-2026/27 subset where the old snapshot also has no advantage.
+`tools/evaluate_walk_forward.py` — each fixture is predicted from ratings built
+only from earlier kickoffs, the prediction is recorded, and only then is the
+result applied.
 
-| Model | Log loss | Brier | Accuracy |
+Runtime guards, not just documentation:
+
+- every team's last rating update must be strictly earlier than the fixture
+  kickoff, asserted on every prediction;
+- a sample of predictions is re-derived from a strictly earlier slice of
+  history and must match to 1e-9, proving no later result leaked backwards.
+
+5,938 finished matches loaded; 2,560 evaluated across 2025/26 + 2026/27;
+**620** in the clean 2026/27 subset where the old snapshot also has no advantage.
+
+| Model (2026/27) | Log loss | Brier | Accuracy |
 | --- | --- | --- | --- |
 | Rebuilt (walk-forward) | **0.9589** | **0.5642** | **0.547** |
-| Previous snapshot | 1.0535 | 0.6334 | 0.469 |
-| Naive base-rate reference | 1.0647 | 0.6437 | 0.452 |
+| Static snapshot | 1.0538 | 0.6338 | 0.471 |
+| Naive base rate | 1.0528 | 0.6362 | 0.469 |
 
-The previous snapshot was barely better than always guessing historical
-outcome frequencies. The rebuild is clearly better, though ~0.96 log loss is
-ordinary rather than exceptional.
+The naive base rate uses the home/draw/away frequencies of the 2024/25 season
+(1,939 matches, 0.429/0.239/0.332) as constant probabilities. **It slightly
+beats the current snapshot** — the shipped ratings are, on this sample, no
+better than guessing the historical outcome mix.
 
-By competition (clean 2026/27 subset): the rebuild wins all six. The margin is
-largest in SA (0.857 vs 1.044) and CL (0.880 vs 1.015), and smallest in BL1
-(1.011 vs 1.015) — expected, since the old snapshot was built from Bundesliga
-results.
+By competition (2026/27): the rebuild wins all six. Largest gains in SA
+(0.857 vs 1.044) and CL (0.880 vs 1.015); smallest in BL1 (1.011 vs 1.018).
 
 ## Known limitation: away-win calibration bias
 
 Documented, **not fixed** — correcting it would change prediction mathematics,
 which is out of scope.
 
-On 2026/27 (n = 620), expected calibration error by outcome:
-
-| Outcome | ECE | Note |
+| Outcome | ECE (2026/27, n=620) | Note |
 | --- | --- | --- |
 | Home win | 0.045 | Under-predicts strong favourites |
 | Draw | 0.035 | Best calibrated; slightly low |
 | Away win | **0.071** | **Systematically over-predicted** |
 
-Away-win examples: predicted 0.26 vs observed 0.18; predicted 0.34 vs observed
-0.28. Possible causes are an under-weighted home advantage or small-sample
-noise at n=620. Treat away-win probabilities as optimistic until this is
-investigated properly.
+Examples: away win predicted 0.26 vs observed 0.18; 0.34 vs 0.28. Causes may be
+an under-weighted home advantage or small-sample noise. Treat away-win
+probabilities as optimistic until investigated properly.
 
 ## Season window
 
@@ -90,34 +114,22 @@ No measurable gain, so Phase 1 uses three seasons.
 
 ## Provisional ratings
 
-A rating built from fewer than **10** finished matches is flagged
-`provisional` in `/api/ratings` and `/api/predict`, and labelled in the UI.
-5 of the 36 Champions League clubs are provisional (4 matches each:
-Fenerbahçe, LASK Linz, PAE AEK, Sabah FK, Viking FK). An unknown club is
-always reported as provisional — absence of evidence is never presented as
-confidence.
+A rating built from fewer than **10** finished matches is flagged `provisional`
+in `/api/ratings`, `/api/predict` and `/api/matches`, and labelled in the UI —
+in the ratings table and on fixture cards, naming which side is thin.
+
+5 of the 36 Champions League clubs are provisional (4 matches each: Fenerbahçe,
+LASK Linz, PAE AEK, Sabah FK, Viking FK). An unknown club is always reported as
+provisional: absence of evidence is never presented as confidence.
 
 ## Licensing review
 
-From football-data.org's General Terms and Conditions (last updated 2018-06-01):
-
-- **§7.1 Attribution is mandatory**: *"Football data provided by the
-  Football-Data.org API"* in a visible location. Implemented in the site
-  footer. It was **missing before this change**.
-- **§6 Credentials** must not be stored in public repositories. The key lives
-  only in Render environment variables.
-- **§2.3** the key applies to a single application/domain.
-- **§3** fair use — the rebuild is ~32 requests.
-
-**The terms are silent** on caching derived ratings, publishing predictions
-and redistributing match data. Searched for `cache`, `stor`, `redistribut`,
-`reproduce`, `derivat`, `commercial`, `resell`, `scrap`: no matches.
-
-**Silence is not permission.** Storing derived ratings is defensible — we
-publish model output, not a mirror of their feed, and we carry the required
-attribution — but this has not been granted in writing. Outstanding action:
-request written confirmation from football-data.org before treating derived
-ratings as permanently licensed, and revisit if the site becomes commercial.
+See `docs/licensing-request.md`. Summary: attribution (§7.1) is mandatory and
+now present; credentials stay out of the repo (§6); one application per key
+(§2.3). The terms are **silent** on storing derived ratings and publishing
+predictions, which is not permission. A written request is drafted but **has
+not been sent** — there is no authorised mail route in this environment — so
+permission remains **unconfirmed**.
 
 ## Rollback
 

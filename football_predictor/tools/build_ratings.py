@@ -33,23 +33,12 @@ sys.path.insert(0, str(BASE_DIR))
 from elo import update_ratings                      # noqa: E402  (engine, unmodified)
 from live_data import get_team_names, parse_result   # noqa: E402  (integration, unmodified)
 from storage import DEFAULT_RATING, get_rating       # noqa: E402
+from team_names import ALIASES, canonical            # noqa: E402  (shared lookup keys)
 
 API = "https://api.football-data.org/v4"
 COMPETITIONS = ["PL", "PD", "BL1", "SA", "FL1", "CL", "DED", "PPL"]
 SEASONS = [2024, 2025, 2026]          # 2024/25, 2025/26, 2026/27 (to date)
 PROVISIONAL_THRESHOLD = 10            # fewer finished matches than this -> provisional
-
-# football-data.org spellings -> the names already used in the ratings.
-# Without this, one club appears twice and its rating is silently halved.
-ALIASES = {
-    "TSG 1899 Hoffenheim": "TSG Hoffenheim",
-    "FC St. Pauli 1910": "FC St. Pauli",
-}
-
-
-def canonical(name: str) -> str:
-    return ALIASES.get(name, name)
-
 
 def fetch(comp: str, season: int, cache_dir: Path, offline: bool, api_key: str | None) -> list[dict]:
     cached = cache_dir / f"{comp}_{season}.json"

@@ -815,6 +815,18 @@ table.ratings tbody tr:last-child td { border-bottom: 0; }
   color: var(--muted);
   white-space: nowrap;
 }
+.badge.prov {
+  /* Amber-ish, deliberately distinct from stage/status chips so a thin rating
+     is never mistaken for a stage label or a result. */
+  background: rgba(255, 118, 66, 0.12);
+  color: #ffb08a;
+  border-color: rgba(255, 118, 66, 0.35);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
 .badge.stage {
   background: rgba(255, 255, 255, 0.04);
   color: var(--muted);
