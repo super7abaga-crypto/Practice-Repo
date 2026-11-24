@@ -94,43 +94,33 @@ Tests: `pytest -q`
 
 ### Security boundary
 
-This adapter is for **local use**. It binds `127.0.0.1` by default and
-implements **no authentication**: anything that can reach the port can read the
-same ratings the CLI can. Do not bind it to `0.0.0.0` or publish it on a public
-URL.
+The adapter is **publicly readable by design**. It serves only `GET` requests,
+so a visitor can read ratings, probabilities and fixtures but cannot change
+anything. There is no write endpoint: `main.py record` stays on the command
+line, because recording a result mutates `ratings.json`.
 
 `FOOTBALL_DATA_API_KEY` is used only as an outbound request header. It is never
 returned in a response body, never sent to the browser (`/api/health` reports a
 boolean), and is stripped from upstream error messages if a client library ever
-echoes it.
+echoes it. Keep it in the host's environment variables, never in the repo.
 
 `/api/matches` accepts only `PL`, `PD`, `BL1`, `SA` and `FL1`. Any other value
 is rejected with `422` before a request is made to football-data.org.
 
-### What stays CLI-only
-
-Recording results (`main.py record`) is not exposed over HTTP, because it writes
-to `ratings.json` and therefore changes ratings. Predictions, ratings and
-fixtures are read-only. Adding a write endpoint would change the rating update
-path and needs approval first.
-
-### Deploying a protected preview
-
-The adapter serves the ratings dataset, so a public deployment must not be
-reachable anonymously. These environment variables control that:
+### Deployment
 
 | Variable | Effect |
 | --- | --- |
-| `PREVIEW_USER`, `PREVIEW_PASS` | enable HTTP Basic auth on **every** route |
-| `PREVIEW_ENFORCE_AUTH=1` | refuse to start if the two above are missing |
+| `FOOTBALL_DATA_API_KEY` | enables live fixtures; keep this server-side only |
 | `RATINGS_FILE` | storage path (default: `ratings.json` beside `serve.py`) |
 | `PREVIEW_SEED=0` | disable seeding from `data/ratings_snapshot.json` |
-
-With credentials set, `/`, `/styles.css`, `/app.js` and every `/api/*` route
-return `401` until the browser supplies them. Credentials are read from the
-environment only and are never logged or returned.
 
 A free Render instance has no persistent disk, so on first boot the adapter
 copies `data/ratings_snapshot.json` into place if no ratings file exists. That
 snapshot is real engine output (see `data/README.md`), and because the web app
-never writes ratings, it stays valid for the life of the preview.
+never writes ratings, it stays valid for the life of the deployment.
+
+Free instances also spin down after a period of inactivity, so the first request
+after a quiet spell is slow. Removing that delay means running the service on a
+paid instance type (Render Starter, $7/month); it is not something the
+application code can fix.
