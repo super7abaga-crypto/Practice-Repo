@@ -534,10 +534,12 @@
 
     let badge = '<span class="badge">Scheduled</span>';
     if (pens) {
-      // Settled from the spot: level after 120 minutes, but a side went through.
-      badge = sc.winner === "AWAY_TEAM"
-        ? '<span class="badge ok">Away win</span>'
-        : '<span class="badge ok">Home win</span>';
+      // Settled from the spot. Only an explicit winner may claim a win: DRAW,
+      // null or any unexpected value stays neutral rather than defaulting to
+      // a home win.
+      if (sc.outcome === "home_win") badge = '<span class="badge ok">Home win</span>';
+      else if (sc.outcome === "away_win") badge = '<span class="badge ok">Away win</span>';
+      else badge = '<span class="badge">Penalties</span>';
     }
     else if (m.result === "home_win") badge = '<span class="badge ok">Home win</span>';
     else if (m.result === "away_win") badge = '<span class="badge ok">Away win</span>';

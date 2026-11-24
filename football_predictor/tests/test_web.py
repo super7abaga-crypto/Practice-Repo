@@ -584,3 +584,37 @@ def test_league_competitions_keep_their_existing_behaviour(client, monkeypatch):
     assert m["result"] == "home_win"
     assert m["probabilities"]["home_win"] > 0
     assert body["count"] == 1 and body["finished"] == 1
+
+
+# ==========================================================================
+# Shootout outcome mapping: never invent a winner
+# ==========================================================================
+
+@pytest.mark.parametrize("winner,expected", [
+    ("HOME_TEAM", "home_win"),
+    ("AWAY_TEAM", "away_win"),
+    ("DRAW", None),          # level after 120 minutes, no winner stated
+    (None, None),            # missing entirely
+    ("BOTH_TEAMS", None),    # unexpected value from upstream
+    ("", None),              # empty string
+])
+def test_shootout_outcome_never_invents_a_winner(client, monkeypatch, winner, expected):
+    _cl_client(client, monkeypatch, [_raw_match(
+        stage="FINAL", status="FINISHED", full=(1, 1),
+        duration="PENALTY_SHOOTOUT", penalties=(3, 4), winner=winner)])
+    match = client.get("/api/matches", params={"competition": "CL"}).json()["matches"][0]
+    score = match["score"]
+    assert score["winner"] == winner          # raw upstream value, untouched
+    assert score["outcome"] == expected       # only HOME_TEAM/AWAY_TEAM claim a win
+    assert match["result"] == "draw"          # engine semantics preserved
+
+
+def test_unexpected_winner_never_reports_a_home_win(client, monkeypatch):
+    """The specific regression: an unknown winner must not fall through to home."""
+    _cl_client(client, monkeypatch, [_raw_match(
+        stage="SEMI_FINALS", status="FINISHED", full=(0, 0),
+        duration="PENALTY_SHOOTOUT", penalties=(4, 2), winner="SOMETHING_NEW")])
+    score = client.get("/api/matches", params={"competition": "CL"}).json()["matches"][0]["score"]
+    assert score["outcome"] is None
+    assert score["outcome"] != "home_win"
+    assert score["penalties"] == {"home": 4, "away": 2}

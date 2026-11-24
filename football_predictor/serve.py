@@ -138,6 +138,20 @@ def _stage_label(stage: str | None) -> str | None:
     return _STAGE_LABELS.get(stage, stage.replace("_", " ").title())
 
 
+def _shootout_outcome(winner: str | None) -> str | None:
+    """Map the upstream winner onto a value the UI may act on.
+
+    Only an explicit HOME_TEAM or AWAY_TEAM may be reported as a win. DRAW,
+    None, or any value we do not recognise returns None, so the interface can
+    never turn missing or surprising data into an invented winner.
+    """
+    if winner == "HOME_TEAM":
+        return "home_win"
+    if winner == "AWAY_TEAM":
+        return "away_win"
+    return None
+
+
 def _score_detail(match: dict) -> dict:
     """Score as reported upstream, including extra time and shootouts.
 
@@ -155,6 +169,7 @@ def _score_detail(match: dict) -> dict:
         "away": full.get("away"),
         "duration": score.get("duration"),      # REGULAR / EXTRA_TIME / PENALTY_SHOOTOUT
         "winner": score.get("winner"),          # HOME_TEAM / AWAY_TEAM / DRAW / None
+        "outcome": _shootout_outcome(score.get("winner")),
         "penalties": (
             {"home": pens.get("home"), "away": pens.get("away")} if has_pens else None
         ),
