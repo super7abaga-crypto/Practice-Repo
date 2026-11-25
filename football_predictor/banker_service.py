@@ -15,12 +15,11 @@ unauthenticated number never receives a band verdict. Missing odds are reported
 as missing, never as a failed band check.
 """
 
+import banker_verification
 from banker_odds import (
     OddsUnavailable,
-    UnverifiedQuote,
     band_status,
     combined_odds,
-    require_provider_verified,
 )
 from banker_records import load_history, performance, settlement_status
 from banker_selection import (
@@ -169,12 +168,23 @@ def evaluate_today(candidates, quotes_by_fixture=None, threshold=THRESHOLD,
                      "detail": "no quote available for at least one leg"})
         return base
 
-    # 2. Authenticity, checked BEFORE any band judgement.
-    try:
-        require_provider_verified(quotes)
-    except UnverifiedQuote as exc:
-        base.update({"state": STATE_UNAVAILABLE, "reason": REASON_NO_VERIFIED_ODDS,
-                     "detail": str(exc)})
+    # 2. Authenticity, checked BEFORE any band judgement. This consults the
+    #    verification registry, never the quote object: a caller can build a
+    #    Quote with any fields it likes and none of that is evidence.
+    unverified = [
+        leg.fixture_id
+        for leg, quote in zip(result.legs, quotes)
+        if not banker_verification.is_verified(
+            leg.fixture_id, leg.selection, quote.bookmaker,
+            quote.decimal_odds, quote.quoted_at,
+        )
+    ]
+    if unverified:
+        base.update({
+            "state": STATE_UNAVAILABLE, "reason": REASON_NO_VERIFIED_ODDS,
+            "detail": f"{len(unverified)} of {len(quotes)} quotes are not "
+                      "attested by a provider adapter",
+        })
         return base
 
     # 3. Arithmetic on real prices.

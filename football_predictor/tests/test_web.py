@@ -383,7 +383,8 @@ def test_requirements_web_covers_every_runtime_import():
     succeeded, then the app died on import. This keeps that from recurring.
     """
     local = {"serve", "elo", "storage", "live_data", "main",
-             "banker_odds", "banker_selection", "banker_records", "banker_service"}
+             "banker_odds", "banker_selection", "banker_records", "banker_service",
+             "banker_verification"}
     stdlib = set(sys.stdlib_module_names)
     found = set()
     for name in ("serve.py", "elo.py", "storage.py", "live_data.py"):

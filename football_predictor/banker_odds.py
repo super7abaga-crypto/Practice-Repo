@@ -23,10 +23,8 @@ MIN_COMBINED = Decimal("2.00")
 MAX_COMBINED = Decimal("5.00")
 PRICE_PLACES = Decimal("0.01")
 
-#: Verification methods that count as authentic provider confirmation. Nothing
 #: in this codebase sets one, so no quote is ever verified in production. A
 #: future integration must add its method here deliberately.
-ALLOWED_VERIFICATION_METHODS = frozenset({"provider_response"})
 
 
 class OddsError(ValueError):
@@ -41,26 +39,20 @@ class OddsUnavailable(OddsError):
     """One or more legs have no usable quote, so no price can be computed."""
 
 
-class UnverifiedQuote(OddsError):
-    """Quotes exist and are well formed, but none is provider-authenticated."""
-
-
 @dataclass(frozen=True)
 class Quote:
-    """One price for one selection, with provenance recorded separately.
+    """One price for one selection.
 
-    `source` is a label describing where the number claims to come from. It is
-    NOT evidence. `provider_verified`, `verification_method` and `verified_at`
-    are the only things that establish authenticity.
+    This object carries NO authenticity claim. `source` is a label describing
+    where the number claims to come from, and it is not evidence. Authenticity
+    lives in banker_verification, which only a real provider adapter can write
+    to. Anything a caller asserts on a Quote is ignored by design.
     """
 
     decimal_odds: Decimal
     bookmaker: str
     quoted_at: str
     source: str = "bookmaker"
-    provider_verified: bool = False
-    verification_method: str | None = None
-    verified_at: str | None = None
 
 
 def _parse_price(raw) -> Decimal:
@@ -119,20 +111,6 @@ def is_structurally_valid(quote) -> bool:
     return not structural_problems(quote)
 
 
-def is_provider_verified(quote) -> bool:
-    """True only when a provider verification record backs this quote.
-
-    A `source` label alone is explicitly insufficient.
-    """
-    if not is_structurally_valid(quote):
-        return False
-    if not getattr(quote, "provider_verified", False):
-        return False
-    if quote.verification_method not in ALLOWED_VERIFICATION_METHODS:
-        return False
-    return bool((quote.verified_at or "").strip())
-
-
 def combined_odds(quotes) -> Decimal:
     """Product of the quoted decimal prices, rounded to two places.
 
@@ -149,18 +127,6 @@ def combined_odds(quotes) -> Decimal:
             raise OddsUnavailable("; ".join(problems))
         product *= _parse_price(quote.decimal_odds)
     return product.quantize(PRICE_PLACES, rounding=ROUND_HALF_UP)
-
-
-def require_provider_verified(quotes) -> None:
-    """Raise unless every quote carries a provider verification record."""
-    quotes = list(quotes or [])
-    if not quotes:
-        raise UnverifiedQuote("no quotes supplied")
-    unverified = [q for q in quotes if not is_provider_verified(q)]
-    if unverified:
-        raise UnverifiedQuote(
-            f"{len(unverified)} of {len(quotes)} quotes are not provider-verified"
-        )
 
 
 def band_status(combined: Decimal) -> str:

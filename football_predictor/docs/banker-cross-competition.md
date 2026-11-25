@@ -44,8 +44,17 @@ browser ──1──▶ GET /api/banker
 
 ### 2. Upstream fetch strategy
 
-- Six calls, one per competition, for the target date. The free tier allows 10
-  requests per minute, so six fit inside a single minute with headroom.
+- Six calls, one per competition, for the target date.
+
+  > **UNVERIFIED ASSUMPTION.** This design assumes a 10-requests-per-minute
+  > ceiling on the football-data.org free tier. That figure comes from the
+  > existing `tools/build_ratings.py` comment and from observed 429 behaviour;
+  > it has NOT been confirmed against current provider documentation for the
+  > actual plan. Before this design is implemented, the real limit must be
+  > confirmed from the provider's own documentation for the plan in use, and
+  > the pacing below adjusted to it. Six calls per refresh is only safe if the
+  > confirmed limit is at least 6 per minute with headroom for the rest of the
+  > app.
 - Requests are paced by a small fixed delay, reusing the existing retry/backoff
   shape already used by the ratings builder (sleep on 429).
 - Results are cached in-process, keyed by `(date, competition)`, with a 10-minute
@@ -99,7 +108,7 @@ accumulator reports `no_verified_odds` rather than being published.
 | Upstream calls per cache miss | 6 |
 | Upstream calls per page load (warm) | 0 |
 | Upstream calls per hour (worst case, 10-min TTL) | 36 |
-| Free-tier budget | 10 requests/minute — inside budget |
+| Free-tier budget | **UNVERIFIED** — assumed 10/minute; must be confirmed against provider docs for the plan in use |
 
 ### 8. Explicit non-goals
 

@@ -31,11 +31,28 @@ def leg(fixture_id, price="1.60", selection="home_win"):
     }
 
 
+def attest(legs):
+    """TEST ONLY: record the legs in the verification registry.
+
+    Publication requires an attestation that only a provider adapter could
+    create in production; the test hook stands in for that adapter.
+    """
+    import banker_verification
+    banker_verification.register_for_tests([
+        {"fixture_id": l["fixture_id"], "selection": l["selection"],
+         "bookmaker": l["bookmaker"], "price": l["quoted_odds"],
+         "quoted_at": l["quoted_at"]}
+        for l in legs
+    ])
+
+
 def record(date="2026-11-25", combined=2.60, legs=None):
+    legs = legs if legs is not None else [leg(1), leg(2)]
+    attest(legs)
     return {
         "date": date,
         "published_at": f"{date}T09:05:00Z",
-        "legs": legs if legs is not None else [leg(1), leg(2)],
+        "legs": legs,
         "combined_odds": combined,
         "combined_model_probability": 0.64,
         "independence_assumption": True,

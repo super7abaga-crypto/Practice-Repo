@@ -21,13 +21,19 @@ def cand(fid, p):
                      {"home_win": p, "draw": (1 - p) * 0.4, "away_win": (1 - p) * 0.6})
 
 
-def verified(price):
-    """TEST ONLY: structurally valid quote carrying a verification record."""
+def verified(price, fixture_id="a", selection="home_win"):
+    """TEST ONLY: a quote recorded in the verification registry.
+
+    The quote object itself carries no authenticity claim. What makes it
+    authentic is the registry entry, which only the test hook can create.
+    """
+    import banker_verification
     base = odds.parse_quote(price, BOOK, STAMP)
-    return odds.Quote(decimal_odds=base.decimal_odds, bookmaker=base.bookmaker,
-                      quoted_at=base.quoted_at, source="bookmaker",
-                      provider_verified=True,
-                      verification_method="provider_response", verified_at=STAMP)
+    banker_verification.register_for_tests([{
+        "fixture_id": fixture_id, "selection": selection, "bookmaker": BOOK,
+        "price": base.decimal_odds, "quoted_at": STAMP,
+    }])
+    return base
 
 
 def unverified(price):
@@ -92,27 +98,23 @@ def test_unverified_price_never_receives_a_band_verdict():
 # ---------------------------------------------------------------- correction 3
 
 def test_structure_and_authenticity_are_separate_checks():
+    """A quote can be perfectly well formed and still authenticate nothing."""
+    import banker_verification
     q = unverified(2.00)
     assert odds.is_structurally_valid(q) is True
-    assert odds.is_provider_verified(q) is False
+    assert banker_verification.is_verified(
+        "a", "home_win", q.bookmaker, q.decimal_odds, q.quoted_at) is False
 
 
-def test_verification_record_is_required_not_just_the_flag():
-    base = odds.parse_quote(2.00, BOOK, STAMP)
-    flag_only = odds.Quote(decimal_odds=base.decimal_odds, bookmaker=BOOK,
-                           quoted_at=STAMP, provider_verified=True)
-    assert odds.is_provider_verified(flag_only) is False
+def test_quote_objects_carry_no_authenticity_claim():
+    """The forgeable fields are gone: there is nothing to set."""
+    q = unverified(2.00)
+    for field in ("provider_verified", "verification_method", "verified_at"):
+        assert not hasattr(q, field)
+    assert not hasattr(odds, "is_provider_verified")
 
 
-def test_unknown_verification_method_is_rejected():
-    base = odds.parse_quote(2.00, BOOK, STAMP)
-    wrong = odds.Quote(decimal_odds=base.decimal_odds, bookmaker=BOOK, quoted_at=STAMP,
-                       provider_verified=True, verification_method="trust_me",
-                       verified_at=STAMP)
-    assert odds.is_provider_verified(wrong) is False
-
-
-def test_publication_refuses_a_leg_without_a_verification_record():
+def test_publication_refuses_a_leg_without_provider_attestation():
     history = rec.empty_history()
     record = {
         "date": "2026-11-25", "published_at": "2026-11-25T09:05:00Z",
@@ -123,5 +125,5 @@ def test_publication_refuses_a_leg_without_a_verification_record():
         "combined_odds": 2.5, "combined_model_probability": 0.8,
         "odds_verified": True, "settlement_events": [],
     }
-    with pytest.raises(rec.RecordError, match="verification"):
+    with pytest.raises(rec.RecordError, match="attestation"):
         rec.append_publication(history, record)

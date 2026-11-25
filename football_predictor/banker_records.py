@@ -10,12 +10,8 @@ visible and cannot be edited into a win.
 import json
 from pathlib import Path
 
-from banker_odds import (
-    ALLOWED_VERIFICATION_METHODS,
-    MAX_COMBINED,
-    MIN_COMBINED,
-    within_band,
-)
+import banker_verification
+from banker_odds import MAX_COMBINED, MIN_COMBINED, within_band
 from banker_selection import MAX_LEGS, MARKETS
 
 PENDING = "pending"
@@ -84,14 +80,14 @@ def validate_publication(record) -> None:
             raise RecordError("every leg needs a quoted price")
         if not (leg.get("bookmaker") and leg.get("quoted_at")):
             raise RecordError("every leg needs a bookmaker and quote timestamp")
-        # A bookmaker name proves nothing. Publication requires a provider
-        # verification record on every leg.
-        if leg.get("verification_method") not in ALLOWED_VERIFICATION_METHODS:
-            raise RecordError(
-                f"leg {fixture_id} has no provider verification method"
-            )
-        if not (leg.get("verified_at") or "").strip():
-            raise RecordError(f"leg {fixture_id} has no verification timestamp")
+        # A bookmaker name proves nothing, and neither do verification fields
+        # written into the record. Only the in-process registry, which no
+        # caller can write to, can attest a quote.
+        if not banker_verification.is_verified(
+            fixture_id, leg.get("selection"), leg.get("bookmaker"),
+            leg.get("quoted_odds"), leg.get("quoted_at"),
+        ):
+            raise RecordError(f"leg {fixture_id} has no provider attestation")
     combined = record.get("combined_odds")
     if combined is None:
         raise RecordError("record needs combined odds")

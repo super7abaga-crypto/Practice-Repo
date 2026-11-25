@@ -82,26 +82,6 @@ def test_no_quotes_at_all_is_unavailable():
         odds.combined_odds([])
 
 
-def test_a_bookmaker_label_alone_never_verifies():
-    """A `source` label is not evidence of authenticity."""
-    labelled = synthetic_quote("3.00", source="bookmaker")
-    assert odds.is_structurally_valid(labelled) is True
-    assert odds.is_provider_verified(labelled) is False
-    with pytest.raises(odds.UnverifiedQuote):
-        odds.require_provider_verified([labelled])
-
-
-def test_quote_without_bookmaker_or_timestamp_is_not_verified():
-    no_book = odds.parse_quote("2.00", "", STAMP)
-    no_stamp = odds.parse_quote("2.00", BOOK, "")
-    assert odds.is_structurally_valid(no_book) is False
-    assert odds.is_structurally_valid(no_stamp) is False
-    assert odds.is_provider_verified(no_book) is False
-    assert odds.is_provider_verified(no_stamp) is False
-    with pytest.raises(odds.OddsUnavailable):
-        odds.combined_odds([no_book])
-
-
 def test_band_lower_boundary_is_inclusive():
     assert odds.within_band(Decimal("2.00")) is True
 
@@ -138,9 +118,3 @@ def test_band_verdict_distinguishes_below_within_and_above():
     assert odds.band_status(Decimal("5.00")) == "within"
     assert odds.band_status(Decimal("5.01")) == "above"
 
-
-def test_verified_fixture_quote_passes_verification():
-    """The plumbing path works when a verification record is present."""
-    quotes = [verified_fixture_quote("1.50"), verified_fixture_quote("2.00")]
-    odds.require_provider_verified(quotes)
-    assert odds.combined_odds(quotes) == Decimal("3.00")
