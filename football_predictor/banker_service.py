@@ -129,7 +129,7 @@ def _legs_payload(legs):
 
 
 def evaluate_today(candidates, quotes_by_fixture=None, threshold=THRESHOLD,
-                   max_legs=MAX_LEGS, min_legs=1) -> dict:
+                   max_legs=MAX_LEGS, min_legs=1, verifier=None) -> dict:
     """Run the rules and the odds gate for one day.
 
     `quotes_by_fixture` maps fixture_id -> banker_odds.Quote. No provider client
@@ -171,10 +171,11 @@ def evaluate_today(candidates, quotes_by_fixture=None, threshold=THRESHOLD,
     # 2. Authenticity, checked BEFORE any band judgement. This consults the
     #    verification registry, never the quote object: a caller can build a
     #    Quote with any fields it likes and none of that is evidence.
+    verify = verifier or banker_verification.is_verified
     unverified = [
         leg.fixture_id
         for leg, quote in zip(result.legs, quotes)
-        if not banker_verification.is_verified(
+        if not verify(
             leg.fixture_id, leg.selection, quote.bookmaker,
             quote.decimal_odds, quote.quoted_at,
         )
@@ -220,7 +221,7 @@ def evaluate_today(candidates, quotes_by_fixture=None, threshold=THRESHOLD,
 
 def build_payload(history_path, date, candidates=None, quotes_by_fixture=None,
                   candidates_error=None, threshold=THRESHOLD,
-                  max_legs=MAX_LEGS, min_legs=1) -> dict:
+                  max_legs=MAX_LEGS, min_legs=1, verifier=None) -> dict:
     """Everything the Banker section needs for one day."""
     history = load_history(history_path)
     payload = {
@@ -245,7 +246,7 @@ def build_payload(history_path, date, candidates=None, quotes_by_fixture=None,
         return payload
 
     payload.update(evaluate_today(
-        candidates or [], quotes_by_fixture, threshold=threshold,
+        candidates or [], quotes_by_fixture, threshold=threshold, verifier=verifier,
         max_legs=max_legs, min_legs=min_legs,
     ))
     payload["today"] = None

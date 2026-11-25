@@ -27,9 +27,9 @@ def verified(price, fixture_id="a", selection="home_win"):
     The quote object itself carries no authenticity claim. What makes it
     authentic is the registry entry, which only the test hook can create.
     """
-    import banker_verification
+    from support import attest
     base = odds.parse_quote(price, BOOK, STAMP)
-    banker_verification.register_for_tests([{
+    attest([{
         "fixture_id": fixture_id, "selection": selection, "bookmaker": BOOK,
         "price": base.decimal_odds, "quoted_at": STAMP,
     }])

@@ -37,8 +37,8 @@ def attest(legs):
     Publication requires an attestation that only a provider adapter could
     create in production; the test hook stands in for that adapter.
     """
-    import banker_verification
-    banker_verification.register_for_tests([
+    from support import attest
+    attest([
         {"fixture_id": l["fixture_id"], "selection": l["selection"],
          "bookmaker": l["bookmaker"], "price": l["quoted_odds"],
          "quoted_at": l["quoted_at"]}

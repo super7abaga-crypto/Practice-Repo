@@ -1,30 +1,29 @@
 """
-Provider verification registry - the trust boundary for bookmaker quotes.
+Provider attestation registry - the trust boundary for bookmaker quotes.
 
-A quote is authentic ONLY if a trusted server-side provider adapter recorded it
-here after actually receiving it from the provider. Nothing else counts:
+INTERIM APPLICATION-LEVEL CONTROL, NOT CRYPTOGRAPHIC AUTHENTICATION.
 
-  * fields on a Quote object are ignored (they no longer exist);
-  * fields on a stored record are ignored;
-  * a caller asserting provider_verified=True achieves nothing.
+This module establishes which quotes a *running application* treats as genuine.
+It is an in-process, in-memory control. It does not sign anything, it does not
+verify a provider's signature, and it cannot prove to a third party that a price
+came from a bookmaker. A determined caller with code execution inside this
+process could tamper with it. It exists to stop the ordinary failure mode: a
+caller asserting authenticity through ordinary data fields.
 
-Why a registry rather than a flag: any boolean that a caller can set is a
-boolean a caller can forge. Trust has to live somewhere the caller cannot
-write, so it lives in this process's memory, keyed by the exact quote content.
+See docs/banker-provenance.md. Phase C2 MUST NOT use real odds until it has:
+  * a trusted server-side provider integration that fetches prices itself, and
+  * a stronger provenance mechanism than this registry (signed provider
+    responses, or server-side re-verification at publication time).
 
-No provider adapter exists in this codebase. The registry is therefore empty in
-every production process and no quote can ever be published. A future adapter
-must add its registration call inside this module, deliberately, with review.
+Nothing in this module can attest anything in production: no provider adapter is
+implemented, and `PRODUCTION_REGISTRY` therefore stays empty for the life of the
+process. There is no test hook, no environment flag and no debug entry point
+here; the test suite builds its own isolated registry and injects it.
 """
 
 import hashlib
 import json
-import os
 from decimal import Decimal, InvalidOperation
-
-#: Environment variable that unlocks the test-only registration hook. The test
-#: suite sets it; production does not, so the hook raises there.
-_TEST_FLAG = "BANKER_TEST_VERIFICATION"
 
 
 def _fingerprint(fixture_id, selection, bookmaker, price, quoted_at) -> str:
@@ -48,40 +47,48 @@ def _fingerprint(fixture_id, selection, bookmaker, price, quoted_at) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def _build():
-    """Create the registry. The token lives in this closure only."""
-    token = object()
-    store: dict[str, dict] = {}
+class AttestationRegistry:
+    """A set of attestations held in memory for one process.
 
-    def register(adapter_token, attestations):
-        if adapter_token is not token:
-            raise PermissionError(
-                "only a trusted provider adapter may register quotes"
-            )
+    A registry is populated only by `attest()`, which is meant to be called by a
+    trusted provider adapter that has itself just received the prices. Each
+    instance is independent: a test registry shares nothing with the production
+    one, so seeding a test registry cannot influence the application.
+    """
+
+    __slots__ = ("_entries",)
+
+    def __init__(self):
+        self._entries: dict[str, dict] = {}
+
+    def attest(self, attestations) -> None:
+        """Record quotes that a trusted adapter has just received.
+
+        Callers must be provider adapters. In Phase C1 no adapter exists, so
+        the production registry is never populated.
+        """
         for item in attestations:
             key = _fingerprint(item["fixture_id"], item["selection"],
-                               item["bookmaker"], item["price"], item["quoted_at"])
-            store[key] = dict(item)
+                               item["bookmaker"], item["price"],
+                               item["quoted_at"])
+            self._entries[key] = dict(item)
 
-    def is_verified(fixture_id, selection, bookmaker, price, quoted_at) -> bool:
+    def is_verified(self, fixture_id, selection, bookmaker, price,
+                    quoted_at) -> bool:
+        """True only for a quote this registry actually recorded."""
         return _fingerprint(fixture_id, selection, bookmaker, price,
-                            quoted_at) in store
+                            quoted_at) in self._entries
 
-    def register_for_tests(attestations):
-        """TEST ONLY. Refuses to run unless the test flag is set."""
-        if os.environ.get(_TEST_FLAG) != "1":
-            raise RuntimeError(
-                "register_for_tests is disabled: it must never populate the "
-                "registry in a production process"
-            )
-        register(token, attestations)
-
-    def clear_for_tests():
-        if os.environ.get(_TEST_FLAG) != "1":
-            raise RuntimeError("clear_for_tests is disabled outside tests")
-        store.clear()
-
-    return is_verified, register_for_tests, clear_for_tests
+    def __len__(self) -> int:
+        return len(self._entries)
 
 
-is_verified, register_for_tests, clear_for_tests = _build()
+#: The registry the running application consults. It stays empty because no
+#: provider adapter is implemented and nothing else may attest into it.
+PRODUCTION_REGISTRY = AttestationRegistry()
+
+
+def is_verified(fixture_id, selection, bookmaker, price, quoted_at) -> bool:
+    """Whether the production registry holds this exact quote."""
+    return PRODUCTION_REGISTRY.is_verified(
+        fixture_id, selection, bookmaker, price, quoted_at)

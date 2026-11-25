@@ -1,11 +1,11 @@
-"""Shared test configuration for the Banker Of The Day suite.
+"""Test isolation for the Banker Of The Day verification registry.
 
-The verification registry only accepts registrations when
-BANKER_TEST_VERIFICATION=1, which the suite sets here and production never
-does. The registry is cleared between tests so attestations cannot leak.
+The production module contains NO test hook, no environment flag and no debug
+entry point. Instead the suite substitutes the registry object for the duration
+of each test, so seeding one test can neither leak into another test nor into
+the application. All test-only machinery lives here and in tests/support.py.
 """
 
-import os
 import sys
 from pathlib import Path
 
@@ -17,19 +17,8 @@ import banker_verification  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
-def verification_registry():
-    """Enable the test-only registration hook and isolate it per test."""
-    previous = os.environ.get("BANKER_TEST_VERIFICATION")
-    os.environ["BANKER_TEST_VERIFICATION"] = "1"
-    banker_verification.clear_for_tests()
-    try:
-        yield banker_verification
-    finally:
-        # Restore the flag before clearing: a test may have removed it to prove
-        # the hook refuses, and clearing needs it set.
-        os.environ["BANKER_TEST_VERIFICATION"] = "1"
-        banker_verification.clear_for_tests()
-        if previous is None:
-            os.environ.pop("BANKER_TEST_VERIFICATION", None)
-        else:
-            os.environ["BANKER_TEST_VERIFICATION"] = previous
+def isolated_registry(monkeypatch):
+    """Install a fresh, empty attestation registry for every test."""
+    fresh = banker_verification.AttestationRegistry()
+    monkeypatch.setattr(banker_verification, "PRODUCTION_REGISTRY", fresh)
+    return fresh

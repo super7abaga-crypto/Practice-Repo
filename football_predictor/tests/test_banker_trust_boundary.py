@@ -26,7 +26,8 @@ def cand(fid, p=0.80):
 
 
 def attest(fid, selection, price):
-    ver.register_for_tests([{"fixture_id": fid, "selection": selection,
+    from support import attest as _attest
+    _attest([{"fixture_id": fid, "selection": selection,
                              "bookmaker": BOOK, "price": price,
                              "quoted_at": STAMP}])
 
@@ -136,15 +137,30 @@ def test_forged_record_cannot_borrow_another_fixtures_attestation():
         rec.append_publication(history, _forged_record())
 
 
-def test_test_hook_refuses_to_run_without_the_flag(monkeypatch):
-    monkeypatch.delenv("BANKER_TEST_VERIFICATION", raising=False)
-    with pytest.raises(RuntimeError, match="disabled"):
-        ver.register_for_tests([{"fixture_id": "a", "selection": "home_win",
-                                 "bookmaker": BOOK, "price": "2.50",
-                                 "quoted_at": STAMP}])
+def test_production_module_exposes_no_test_registration():
+    """No test hook, no flag, no debug entry point in runtime code."""
+    for name in ("register_for_tests", "clear_for_tests", "_TEST_FLAG",
+                 "_build", "register"):
+        assert not hasattr(ver, name), f"production module exposes {name}"
 
 
-def test_registry_is_empty_by_default_after_clear():
-    attest("a", "home_win", "2.50")
-    ver.clear_for_tests()
-    assert ver.is_verified("a", "home_win", BOOK, "2.50", STAMP) is False
+def test_environment_flag_cannot_enable_test_registration(monkeypatch):
+    """Setting the old flag achieves nothing: the handling is gone."""
+    monkeypatch.setenv("BANKER_TEST_VERIFICATION", "1")
+    assert not hasattr(ver, "register_for_tests")
+    assert ver.PRODUCTION_REGISTRY.is_verified(
+        "a", "home_win", BOOK, "2.50", STAMP) is False
+
+
+def test_a_fresh_registry_is_empty():
+    assert len(ver.AttestationRegistry()) == 0
+
+
+def test_registries_are_independent_of_one_another():
+    """Seeding one registry cannot influence another or the application."""
+    other = ver.AttestationRegistry()
+    other.attest([{"fixture_id": "a", "selection": "home_win",
+                   "bookmaker": BOOK, "price": "2.50", "quoted_at": STAMP}])
+    assert other.is_verified("a", "home_win", BOOK, "2.50", STAMP) is True
+    assert ver.PRODUCTION_REGISTRY.is_verified(
+        "a", "home_win", BOOK, "2.50", STAMP) is False

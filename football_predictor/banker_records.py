@@ -49,7 +49,7 @@ def save_history(path, history) -> None:
     path.write_text(json.dumps(history, indent=2, sort_keys=True) + "\n")
 
 
-def validate_publication(record) -> None:
+def validate_publication(record, verifier=None) -> None:
     """Refuse to publish anything that is not fully qualified.
 
     This is the gate that keeps an unverified or out-of-band accumulator out of
@@ -83,7 +83,8 @@ def validate_publication(record) -> None:
         # A bookmaker name proves nothing, and neither do verification fields
         # written into the record. Only the in-process registry, which no
         # caller can write to, can attest a quote.
-        if not banker_verification.is_verified(
+        verify = verifier or banker_verification.is_verified
+        if not verify(
             fixture_id, leg.get("selection"), leg.get("bookmaker"),
             leg.get("quoted_odds"), leg.get("quoted_at"),
         ):
@@ -99,9 +100,9 @@ def validate_publication(record) -> None:
         raise RecordError("record needs the model-implied probability")
 
 
-def append_publication(history, record) -> dict:
+def append_publication(history, record, verifier=None) -> dict:
     """Append a frozen publication. One per date, never replaced."""
-    validate_publication(record)
+    validate_publication(record, verifier=verifier)
     for existing in history["records"]:
         if existing.get("date") == record["date"]:
             raise RecordError(f"already published for {record['date']}")
