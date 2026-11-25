@@ -49,8 +49,12 @@ what is still open. Newest information at the bottom of each section.
 
 ## Failures and limitations encountered
 
-- **No CI on the repository.** Zero check runs, combined status pending. Every
-  test result in this project is local-only.
+- **GitHub Actions CI is configured** in `.github/workflows/ci.yml`. The workflow
+  runs the complete test suite on pull requests targeting `main` and pushes to
+  `main` and `feature/banker-of-the-day`. At the reviewed commit `a43b6f9`, both
+  workflow runs completed successfully, with 189 tests passing and one third-party
+  Starlette/httpx deprecation warning. These results are verified on that commit;
+  future commits require their own successful CI runs.
 - **GitHub returned HTTP 500** once when opening PR #6. Verified no PR was
   created before retrying, to avoid a duplicate.
 - **Football-data.org odds are stubs** on all 7,614 cached fixtures. Zero real
