@@ -126,6 +126,11 @@ def test_synthetic_prices_never_appear_in_the_response(
 
 
 def test_published_record_is_served_with_its_quote(client, empty_history):
+    """A record whose provenance can be re-established IS served."""
+    from support import attest
+    attest([{"fixture_id": "1", "selection": "home_win",
+             "bookmaker": "Test Book", "price": 2.60,
+             "quoted_at": "2026-11-25T09:00:00Z"}])
     history = banker_records.empty_history()
     history["records"].append({
         "date": "2026-11-25",
@@ -165,3 +170,34 @@ def test_response_shape_is_stable(client, empty_history, monkeypatch):
     body = client.get("/api/banker").json()
     for key in ("date", "state", "reason", "performance", "history", "today"):
         assert key in body
+
+def test_forged_historical_record_is_not_served_as_published(client, empty_history):
+    """Correction 1: a hand-written record must not launder into "published".
+
+    The record below is internally consistent and claims odds_verified: true,
+    but no provider ever attested it. It must be withheld, and the withholding
+    must be visible rather than silent.
+    """
+    history = banker_records.empty_history()
+    history["records"].append({
+        "date": "2026-11-24",
+        "published_at": "2026-11-24T09:05:00Z",
+        "legs": [{
+            "fixture_id": "99", "home_team": "Forged FC", "away_team": "Invented FC",
+            "competition": "PL", "kickoff_utc": "2026-11-24T15:00:00Z",
+            "selection": "home_win", "model_probability": 0.95,
+            "quoted_odds": 3.00, "bookmaker": "Forged Book",
+            "quoted_at": "2026-11-24T09:00:00Z",
+        }],
+        "combined_odds": 3.00,
+        "combined_model_probability": 0.95,
+        "odds_verified": True,
+        "settlement_events": [],
+    })
+    empty_history.write_text(json.dumps(history))
+    body = client.get("/api/banker").json()
+    assert body["state"] != "available"
+    assert body["today"] is None
+    assert body["history"] == []
+    assert body["quarantined_records"] == 1
+    assert body["performance"]["total_published"] == 0

@@ -23,9 +23,6 @@ MIN_COMBINED = Decimal("2.00")
 MAX_COMBINED = Decimal("5.00")
 PRICE_PLACES = Decimal("0.01")
 
-#: in this codebase sets one, so no quote is ever verified in production. A
-#: future integration must add its method here deliberately.
-
 
 class OddsError(ValueError):
     """Base class for odds problems."""

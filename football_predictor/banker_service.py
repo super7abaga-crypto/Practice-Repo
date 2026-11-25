@@ -21,7 +21,12 @@ from banker_odds import (
     band_status,
     combined_odds,
 )
-from banker_records import load_history, performance, settlement_status
+from banker_records import (
+    load_history,
+    performance,
+    revalidate_stored_record,
+    settlement_status,
+)
 from banker_selection import (
     MAX_LEGS,
     REASON_NO_FIXTURES,
@@ -62,6 +67,25 @@ def independence_estimate(legs) -> dict:
         "method": "product of individual model probabilities, assuming independence",
         "validated": False,
     }
+
+
+def partition_history(records, verifier=None):
+    """Split stored records into provenance-confirmed and withheld.
+
+    Reading a record from disk is not the same as trusting it. Each record is
+    revalidated, including re-attestation of every leg, before it may appear as
+    published. Anything that cannot re-establish provenance is withheld and
+    only counted, so a forged entry cannot be laundered into the public record
+    and cannot silently disappear either.
+    """
+    confirmed, withheld = [], 0
+    for record in records or []:
+        ok, _reason = revalidate_stored_record(record, verifier=verifier)
+        if ok:
+            confirmed.append(record)
+        else:
+            withheld += 1
+    return confirmed, withheld
 
 
 def published_for(history, date):
@@ -224,14 +248,17 @@ def build_payload(history_path, date, candidates=None, quotes_by_fixture=None,
                   max_legs=MAX_LEGS, min_legs=1, verifier=None) -> dict:
     """Everything the Banker section needs for one day."""
     history = load_history(history_path)
+    confirmed, withheld = partition_history(history.get("records", []),
+                                            verifier=verifier)
     payload = {
         "date": date,
-        "performance": performance(history.get("records", [])),
+        "performance": performance(confirmed),
         "history": [serialise_record(r) for r in
-                    sorted(history.get("records", []), key=lambda r: r["date"])],
+                    sorted(confirmed, key=lambda r: r["date"])],
+        "quarantined_records": withheld,
     }
 
-    record = published_for(history, date)
+    record = published_for({"records": confirmed}, date)
     if record is not None:
         payload.update({"state": STATE_AVAILABLE,
                         "reason": REASON_PUBLISHED,

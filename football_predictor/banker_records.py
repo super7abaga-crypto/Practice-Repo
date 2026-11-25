@@ -8,10 +8,20 @@ visible and cannot be edited into a win.
 """
 
 import json
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 
 import banker_verification
-from banker_odds import MAX_COMBINED, MIN_COMBINED, within_band
+from banker_odds import (
+    MAX_COMBINED,
+    MIN_COMBINED,
+    PRICE_PLACES,
+    OddsError,
+    OddsUnavailable,
+    Quote,
+    combined_odds,
+    within_band,
+)
 from banker_selection import MAX_LEGS, MARKETS
 
 PENDING = "pending"
@@ -47,6 +57,53 @@ def save_history(path, history) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(history, indent=2, sort_keys=True) + "\n")
+
+
+def canonical_price(value) -> Decimal:
+    """Canonical two-decimal form of a price, using the published rounding rule."""
+    try:
+        return Decimal(str(value)).quantize(PRICE_PLACES, rounding=ROUND_HALF_UP)
+    except (InvalidOperation, ValueError):
+        raise RecordError(f"price is not a number: {value!r}") from None
+
+
+def recompute_combined(legs) -> Decimal:
+    """Product of the stored leg prices, using banker_odds arithmetic.
+
+    This is the independent recomputation: it reads the individual prices and
+    multiplies them itself, so a supplied total cannot vouch for itself.
+    """
+    quotes = [
+        Quote(
+            decimal_odds=leg.get("quoted_odds"),
+            bookmaker=leg.get("bookmaker", ""),
+            quoted_at=leg.get("quoted_at", ""),
+        )
+        for leg in legs or []
+    ]
+    return combined_odds(quotes)
+
+
+def combined_price_problem(record) -> str | None:
+    """Why the supplied combined price is not the product of its own legs.
+
+    A record must not carry a total that its legs do not produce. Returning the
+    problem rather than raising lets the same check serve both publication and
+    read-time revalidation.
+    """
+    supplied = record.get("combined_odds")
+    if supplied is None:
+        return "record needs combined odds"
+    try:
+        expected = recompute_combined(record.get("legs"))
+    except OddsUnavailable as exc:
+        return f"leg prices are unusable: {exc}"
+    if canonical_price(supplied) != expected:
+        return (
+            f"combined odds {supplied} does not match the product of its "
+            f"attested leg prices ({expected})"
+        )
+    return None
 
 
 def validate_publication(record, verifier=None) -> None:
@@ -89,15 +146,44 @@ def validate_publication(record, verifier=None) -> None:
             leg.get("quoted_odds"), leg.get("quoted_at"),
         ):
             raise RecordError(f"leg {fixture_id} has no provider attestation")
+    # The total must be the product of the prices that were just attested.
+    # Checking this before the band means a fabricated total can never receive
+    # a band verdict at all.
+    integrity = combined_price_problem(record)
+    if integrity is not None:
+        raise RecordError(integrity)
+
     combined = record.get("combined_odds")
-    if combined is None:
-        raise RecordError("record needs combined odds")
     if not within_band(combined):
         raise RecordError(
             f"combined odds {combined} outside {MIN_COMBINED}-{MAX_COMBINED}"
         )
     if record.get("combined_model_probability") is None:
         raise RecordError("record needs the model-implied probability")
+
+
+def revalidate_stored_record(record, verifier=None) -> tuple:
+    """Re-establish provenance for a persisted record before serving it.
+
+    A record on disk is data, not evidence. Anyone who can write the file can
+    write a plausible-looking winner: a date, a selection, a price and
+    `odds_verified: true`. Serving that as published would launder a forgery
+    into the public record, so a stored record must clear exactly the same
+    gates as a fresh publication, including re-attestation of every leg by the
+    provider registry.
+
+    Returns (ok, reason) and fails closed: when provenance cannot be
+    re-established the record is withheld, never presented as published.
+    """
+    if not isinstance(record, dict):
+        return False, "record is not an object"
+    try:
+        validate_publication(record, verifier=verifier)
+    except (RecordError, OddsError) as exc:
+        return False, str(exc)
+    except Exception as exc:  # malformed data fails closed, never open
+        return False, f"record could not be revalidated: {exc}"
+    return True, ""
 
 
 def append_publication(history, record, verifier=None) -> dict:

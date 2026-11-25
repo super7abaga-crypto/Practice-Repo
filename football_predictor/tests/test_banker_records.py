@@ -46,9 +46,16 @@ def attest(legs):
     ])
 
 
-def record(date="2026-11-25", combined=2.60, legs=None):
+def record(date="2026-11-25", combined=None, legs=None):
+    """A publication whose combined price is the true product of its legs.
+
+    `combined` may be overridden only to build deliberately inconsistent
+    records for the price-integrity tests.
+    """
     legs = legs if legs is not None else [leg(1), leg(2)]
     attest(legs)
+    if combined is None:
+        combined = float(rec.recompute_combined(legs))
     return {
         "date": date,
         "published_at": f"{date}T09:05:00Z",
@@ -77,16 +84,17 @@ def test_publication_requires_verified_odds():
 
 
 def test_publication_outside_the_band_is_refused():
-    for combined in (1.99, 5.01):
+    for price in ("1.99", "5.01"):
         with pytest.raises(rec.RecordError, match="outside"):
-            rec.append_publication(rec.empty_history(), record(combined=combined))
+            rec.append_publication(rec.empty_history(),
+                                   record(legs=[leg(1, price=price)]))
 
 
 def test_publication_on_the_boundaries_is_allowed():
-    for combined in (2.00, 5.00):
+    for price in ("2.00", "5.00"):
         history = rec.empty_history()
-        rec.append_publication(history, record(combined=combined))
-        assert history["records"][0]["combined_odds"] == combined
+        rec.append_publication(history, record(legs=[leg(1, price=price)]))
+        assert history["records"][0]["combined_odds"] == float(price)
 
 
 def test_leg_without_a_quoted_price_is_refused():
@@ -187,7 +195,7 @@ def test_settlement_never_rewrites_the_publication():
                           {"at": "t", "leg_statuses": {"1": "won", "2": "lost"}})
     after = json.dumps(history["records"][0]["legs"], sort_keys=True)
     assert before == after
-    assert history["records"][0]["combined_odds"] == 2.60
+    assert history["records"][0]["combined_odds"] == 2.56
 
 
 def test_later_settlement_supersedes_earlier_without_deleting_it():
@@ -255,8 +263,126 @@ def test_performance_streaks():
 
 def test_performance_odds_range():
     history = rec.empty_history()
-    rec.append_publication(history, record(date="2026-11-20", combined=2.10))
-    rec.append_publication(history, record(date="2026-11-21", combined=4.80))
+    rec.append_publication(history, record(date="2026-11-20",
+                                           legs=[leg(1, price="2.10")]))
+    rec.append_publication(history, record(date="2026-11-21",
+                                           legs=[leg(1, price="4.80")]))
     perf = rec.performance(history["records"])
     assert perf["odds_min"] == 2.10
     assert perf["odds_max"] == 4.80
+
+
+# --------------------------------------------------------------------------
+# Correction 2: the combined price must be the product of its own leg prices.
+# --------------------------------------------------------------------------
+
+def test_combined_price_equal_to_the_product_is_accepted():
+    """Positive: 1.25 x 1.60 is exactly 2.00 under the published rounding."""
+    history = rec.empty_history()
+    legs = [leg(1, price="1.25"), leg(2, price="1.60")]
+    rec.append_publication(history, record(legs=legs, combined=2.00))
+    assert history["records"][0]["combined_odds"] == 2.00
+    assert rec.recompute_combined(legs) == rec.canonical_price("2.00")
+
+
+def test_combined_price_above_the_product_is_rejected():
+    legs = [leg(1), leg(2)]  # 1.60 x 1.60 = 2.56
+    with pytest.raises(rec.RecordError, match="does not match the product"):
+        rec.append_publication(rec.empty_history(),
+                               record(legs=legs, combined=2.60))
+
+
+def test_combined_price_below_the_product_is_rejected():
+    legs = [leg(1), leg(2)]  # 2.56
+    with pytest.raises(rec.RecordError, match="does not match the product"):
+        rec.append_publication(rec.empty_history(),
+                               record(legs=legs, combined=2.00))
+
+
+def test_combined_price_off_by_one_penny_is_rejected():
+    legs = [leg(1), leg(2)]  # 2.56
+    with pytest.raises(rec.RecordError, match="does not match the product"):
+        rec.append_publication(rec.empty_history(),
+                               record(legs=legs, combined=2.57))
+
+
+def test_three_leg_product_is_verified_independently():
+    """1.25 x 1.60 x 1.25 = 2.50, and a wrong total is still refused."""
+    legs = [leg(1, price="1.25"), leg(2, price="1.60"), leg(3, price="1.25")]
+    history = rec.empty_history()
+    rec.append_publication(history, record(legs=legs, combined=2.50))
+    assert history["records"][0]["combined_odds"] == 2.50
+    with pytest.raises(rec.RecordError, match="does not match the product"):
+        rec.append_publication(rec.empty_history(),
+                               record(legs=legs, combined=2.51))
+
+
+def test_a_total_cannot_vouch_for_itself():
+    """The recomputation reads leg prices, never the supplied total."""
+    legs = [leg(1, price="2.00"), leg(2, price="2.50")]
+    assert rec.recompute_combined(legs) == rec.canonical_price("5.00")
+    tampered = [leg(1, price="2.00"), leg(2, price="2.60")]
+    assert rec.recompute_combined(tampered) == rec.canonical_price("5.20")
+
+
+# --------------------------------------------------------------------------
+# Correction 1: persisted records are revalidated before being served.
+# --------------------------------------------------------------------------
+
+def _forged(date="2026-11-24"):
+    """A hand-written record: consistent, confident, and never attested."""
+    return {
+        "date": date,
+        "published_at": f"{date}T09:05:00Z",
+        "legs": [leg(7, price="2.60")],
+        "combined_odds": 2.60,
+        "combined_model_probability": 0.9,
+        "odds_verified": True,
+        "settlement_events": [],
+    }
+
+
+def test_revalidation_accepts_an_attested_record():
+    ok, reason = rec.revalidate_stored_record(record())
+    assert ok is True
+    assert reason == ""
+
+
+def test_revalidation_rejects_a_forged_historical_record():
+    ok, reason = rec.revalidate_stored_record(_forged())
+    assert ok is False
+    assert "attestation" in reason
+
+
+def test_revalidation_rejects_a_price_changed_after_attestation():
+    """Attestation is content-bound, so editing the price breaks it."""
+    published = record(legs=[leg(1, price="2.60")])
+    assert rec.revalidate_stored_record(published)[0] is True
+    published["legs"][0]["quoted_odds"] = 3.00
+    published["combined_odds"] = 3.00
+    ok, reason = rec.revalidate_stored_record(published)
+    assert ok is False
+    assert "attestation" in reason
+
+
+def test_revalidation_rejects_a_tampered_combined_price():
+    """Even a genuinely attested record must carry a truthful total."""
+    published = record(legs=[leg(1), leg(2)])  # product 2.56
+    published["combined_odds"] = 2.60
+    ok, reason = rec.revalidate_stored_record(published)
+    assert ok is False
+    assert "does not match the product" in reason
+
+
+def test_revalidation_rejects_a_record_missing_verified_flag():
+    published = record()
+    published["odds_verified"] = False
+    ok, reason = rec.revalidate_stored_record(published)
+    assert ok is False
+    assert "verified" in reason
+
+
+def test_revalidation_fails_closed_on_junk():
+    for junk in (None, [], "not a record", 42):
+        ok, _reason = rec.revalidate_stored_record(junk)
+        assert ok is False
