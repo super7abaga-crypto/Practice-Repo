@@ -13,8 +13,9 @@ per-change evidence is in `IMPLEMENTATION-REGISTER.md`.
 
 ## 1. Verified state at audit time
 
-`main` was `d9a0d42`, the working tree clean, 48 tracked files, and 232 tests
-passing locally and in CI run `45706132285`. PR #5 was open and unmerged at
+`main` was `d9a0d42`, the working tree clean, 48 tracked files under
+`football_predictor/` out of 101 in the repository, and 232 tests passing
+locally and in CI run `45706132285`. PR #5 was open and unmerged at
 `2e8fba7`, confirmed not an ancestor of `main`. Production ran `319938d`.
 Full detail in `docs/banker-status.md`.
 
