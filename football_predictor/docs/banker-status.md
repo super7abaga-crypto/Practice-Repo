@@ -47,7 +47,7 @@ what is still open. Newest information at the bottom of each section.
   the provider, and written clarification is required before implementation. This
   is an unconfirmed boundary, not a provider prohibition.
 
-## Failures and limitations encountered
+## Automated testing and CI
 
 - **GitHub Actions CI is configured** in `.github/workflows/ci.yml`. The workflow
   runs the complete test suite on pull requests targeting `main` and pushes to
@@ -55,6 +55,9 @@ what is still open. Newest information at the bottom of each section.
   workflow runs completed successfully, with 189 tests passing and one third-party
   Starlette/httpx deprecation warning. These results are verified on that commit;
   future commits require their own successful CI runs.
+
+## Failures and limitations encountered
+
 - **GitHub returned HTTP 500** once when opening PR #6. Verified no PR was
   created before retrying, to avoid a duplicate.
 - **Football-data.org odds are stubs** on all 7,614 cached fixtures. Zero real
