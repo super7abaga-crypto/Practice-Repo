@@ -80,7 +80,7 @@ def test_qualified_model_selection_without_odds_is_unavailable(
     body = client.get("/api/banker").json()
     assert body["state"] == "unavailable"
     assert body["reason"] == "no_verified_odds"
-    assert body["combined_odds"] is None
+    assert "combined_odds" not in body
 
 
 def test_no_qualified_selection_when_nothing_clears_threshold(
@@ -151,7 +151,7 @@ def test_published_record_is_served_without_its_quote(client, empty_history):
     assert body["state"] == "available"
     # The record is served; its price is not. Withholding is the default, so a
     # stored price must never arrive at the client merely because it exists.
-    assert body["today"]["combined_odds"] is None
+    assert "combined_odds" not in body["today"]
     assert "quoted_odds" not in body["today"]["legs"][0]
     assert "bookmaker" not in body["today"]["legs"][0]
     assert body["today"]["legs"][0]["selection"] == "home_win"

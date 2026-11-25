@@ -45,7 +45,10 @@ def empty_history(tmp_path, monkeypatch):
 STAMP = "2026-11-25T09:00:00Z"
 BOOK = "Synthetic Test Book (not a real bookmaker)"
 PRICE = 2.63
-FLAG = svc.COMBINED_ODDS_FLAG
+#: The environment variable this PR used to expose. It no longer exists in the
+#: module; the name survives here only so tests can prove that setting it, to
+#: any value, changes nothing.
+LEGACY_FLAG = "BANKER_PUBLISH_COMBINED_ODDS"
 
 
 def cand(fid, p):
@@ -103,7 +106,7 @@ def _text(node):
 # --------------------------------------------------------- 1. individual prices
 
 def test_individual_prices_never_appear_in_a_public_record(monkeypatch):
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     out = svc.serialise_record(loaded_record())
     text = _text(out)
     assert str(PRICE) not in text, "a quoted price reached the public record"
@@ -114,7 +117,7 @@ def test_individual_prices_never_appear_in_a_public_record(monkeypatch):
 
 def test_individual_prices_never_appear_on_the_evaluated_path(monkeypatch):
     """The live evaluation path, with real prices that satisfy the band."""
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     out = svc.evaluate_today(
         [cand("a", 0.80), cand("b", 0.75)],
         {"a": verified(1.50, "a"), "b": verified(1.80, "b")},
@@ -129,7 +132,7 @@ def test_individual_prices_never_appear_on_the_evaluated_path(monkeypatch):
 # -------------------------------------------------------------- 2. bookmaker names
 
 def test_bookmaker_names_never_appear(monkeypatch):
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     out = svc.serialise_record(loaded_record())
     text = _text(out)
     assert BOOK not in text
@@ -139,7 +142,7 @@ def test_bookmaker_names_never_appear(monkeypatch):
 # ------------------------------------------------------------ 3. raw provider data
 
 def test_raw_provider_payload_never_appears(monkeypatch):
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     out = svc.serialise_record(loaded_record())
     text = _text(out)
     for marker in ("provider_response", "bookmakers", "sport_key",
@@ -150,7 +153,7 @@ def test_raw_provider_payload_never_appears(monkeypatch):
 # --------------------------------------------------- 4. signatures / provenance
 
 def test_signatures_and_internal_provenance_never_appear(monkeypatch):
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     out = svc.serialise_record(loaded_record())
     text = _text(out)
     for marker in ("signature", "key_id", "attestation", "deadbeefcafe",
@@ -160,14 +163,14 @@ def test_signatures_and_internal_provenance_never_appear(monkeypatch):
 
 # ------------------------------------------------- 5. combined withheld by default
 
-def test_combined_odds_are_withheld_by_default(monkeypatch):
-    monkeypatch.delenv(FLAG, raising=False)
+def test_combined_odds_never_appear_in_a_public_record(monkeypatch):
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     out = svc.serialise_record(loaded_record())
-    assert out["combined_odds"] is None
+    assert "combined_odds" not in out
 
 
 def test_evaluated_combined_odds_are_withheld_by_default(monkeypatch):
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     out = svc.evaluate_today(
         [cand("a", 0.80), cand("b", 0.75)],
         {"a": verified(1.50, "a"), "b": verified(1.80, "b")},
@@ -176,31 +179,63 @@ def test_evaluated_combined_odds_are_withheld_by_default(monkeypatch):
     assert out["combined_odds"] is None
 
 
-def test_performance_price_range_is_withheld_by_default(monkeypatch):
+def test_performance_price_range_is_never_published(monkeypatch):
     """Withholding each price while publishing its range would defeat itself."""
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     perf = svc._public_performance(
         {"total_published": 1, "won": 0, "lost": 0, "void": 0, "pending": 1,
          "settled": 0, "win_rate": None, "odds_min": 2.10, "odds_max": 4.80,
          "longest_win_streak": 0, "longest_loss_streak": 0})
-    assert perf["odds_min"] is None
-    assert perf["odds_max"] is None
+    assert "odds_min" not in perf
+    assert "odds_max" not in perf
     assert perf["total_published"] == 1
 
 
-# ------------------------------------------------ 6. the flag cannot bypass rules
+# ------------------------------- 6. no environment setting can publish a price
 
-def test_enabling_the_flag_publishes_only_the_combined_price(monkeypatch):
-    """The flag governs exactly one field and cannot reintroduce any other."""
-    monkeypatch.setenv(FLAG, "1")
+def test_the_publication_mechanism_is_gone():
+    """A default-off switch was still a switch. It no longer exists."""
+    assert not hasattr(svc, "COMBINED_ODDS_FLAG")
+    assert not hasattr(svc, "combined_odds_publishable")
+    assert "combined_odds" not in svc.PUBLIC_RECORD_FIELDS
+    assert "combined_odds" not in svc.PUBLIC_PAYLOAD_FIELDS
+    assert "odds_min" not in svc.PUBLIC_PERFORMANCE_FIELDS
+    assert "odds_max" not in svc.PUBLIC_PERFORMANCE_FIELDS
+    for field in ("combined_odds", "odds_min", "odds_max"):
+        assert field in svc.RESTRICTED_FIELDS
+
+
+@pytest.mark.parametrize("value", ["1", "true", "TRUE", "yes", "on", "On",
+                                   " true ", "anything", "0", ""])
+def test_legacy_flag_cannot_expose_combined_odds(monkeypatch, value):
+    """Setting the old variable to any value, truthy or not, changes nothing."""
+    monkeypatch.setenv(LEGACY_FLAG, value)
     out = svc.serialise_record(loaded_record())
-    assert out["combined_odds"] == PRICE
-    text = _text(out)
-    assert "quoted_odds" not in text
-    assert BOOK not in text
-    assert "signature" not in text
-    assert "key_id" not in text
-    assert "bookmaker" not in text
+    assert "combined_odds" not in out
+    perf = svc._public_performance(
+        {"total_published": 1, "won": 1, "lost": 0, "void": 0, "pending": 0,
+         "settled": 1, "win_rate": 1.0, "odds_min": 2.10, "odds_max": 4.80,
+         "longest_win_streak": 1, "longest_loss_streak": 0})
+    assert "odds_min" not in perf and "odds_max" not in perf
+
+
+@pytest.mark.parametrize("value", ["1", "true", "yes", "on"])
+def test_legacy_flag_cannot_expose_combined_odds_on_the_live_route(
+        client, empty_history, monkeypatch, value):
+    """End to end, with the variable set before the request is served."""
+    monkeypatch.setenv(LEGACY_FLAG, value)
+    attest([{"fixture_id": "a", "selection": "home_win",
+             "bookmaker": BOOK, "price": PRICE, "quoted_at": STAMP}])
+    history = rec.empty_history()
+    history["records"].append(loaded_record())
+    empty_history.write_text(json.dumps(history))
+
+    body = client.get("/api/banker").json()
+    assert body["state"] == "available"
+    assert "combined_odds" not in body["today"]
+    assert "odds_min" not in body["performance"]
+    assert "odds_max" not in body["performance"]
+    assert set(_keys(body)) & set(svc.RESTRICTED_FIELDS) == set()
 
 
 def test_restricted_fields_beat_the_allowlist():
@@ -212,18 +247,18 @@ def test_restricted_fields_beat_the_allowlist():
     assert out == {"selection": "home_win"}
 
 
-def test_flag_does_not_change_which_restricted_fields_appear(monkeypatch):
-    monkeypatch.delenv(FLAG, raising=False)
+def test_legacy_flag_does_not_change_the_public_key_set(monkeypatch):
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     off = set(_keys(svc.serialise_record(loaded_record())))
-    monkeypatch.setenv(FLAG, "1")
+    monkeypatch.setenv(LEGACY_FLAG, "1")
     on = set(_keys(svc.serialise_record(loaded_record())))
-    assert on == off, "the flag changed the public key set"
+    assert on == off, "the environment changed the public key set"
 
 
 # --------------------------------------------- 7. no-verified-odds is unchanged
 
 def test_missing_odds_still_report_no_verified_odds(monkeypatch):
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     out = svc.evaluate_today([cand("a", 0.80)])
     assert out["state"] == "unavailable"
     assert out["reason"] == "no_verified_odds"
@@ -231,7 +266,7 @@ def test_missing_odds_still_report_no_verified_odds(monkeypatch):
 
 
 def test_unverified_price_still_never_receives_a_band_verdict(monkeypatch):
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     quote = odds.parse_quote(1.10, BOOK, STAMP)   # never attested
     out = svc.evaluate_today([cand("a", 0.80)], {"a": quote})
     assert out["state"] == "unavailable"
@@ -242,7 +277,7 @@ def test_unverified_price_still_never_receives_a_band_verdict(monkeypatch):
 
 def test_serialiser_output_stays_inside_the_public_allowlist(monkeypatch):
     """Fails if a later edit adds any field the allowlist does not name."""
-    monkeypatch.setenv(FLAG, "1")
+    monkeypatch.setenv(LEGACY_FLAG, "1")
     out = svc.serialise_record(loaded_record())
     assert set(out) <= svc.PUBLIC_RECORD_FIELDS, (
         f"unlisted public record field: {set(out) - svc.PUBLIC_RECORD_FIELDS}")
@@ -254,7 +289,7 @@ def test_serialiser_output_stays_inside_the_public_allowlist(monkeypatch):
 def test_public_route_contains_no_restricted_field(client, empty_history,
                                                   monkeypatch):
     """End to end: a served record exposes no restricted key anywhere."""
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     attest([{"fixture_id": "a", "selection": "home_win",
              "bookmaker": BOOK, "price": PRICE, "quoted_at": STAMP}])
     history = rec.empty_history()
@@ -269,7 +304,7 @@ def test_public_route_contains_no_restricted_field(client, empty_history,
     text = _text(body)
     assert BOOK not in text
     assert str(PRICE) not in text
-    assert body["today"]["combined_odds"] is None
+    assert "combined_odds" not in body["today"]
 
 
 # ------------------------------------------- 8. settlement event allowlist
@@ -303,7 +338,7 @@ def attested_record(prices=(1.50, 1.80)):
 
 def test_legitimate_settlement_history_is_preserved(monkeypatch):
     """Settlement still settles: status, history and performance are intact."""
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     history = rec.empty_history()
     history["records"].append(attested_record())
     rec.append_settlement(history, "2026-11-25",
@@ -321,7 +356,7 @@ def test_legitimate_settlement_history_is_preserved(monkeypatch):
 
 
 def test_void_and_lost_settlements_still_work(monkeypatch):
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     for statuses, expected in ((({"1": "won", "2": "void"}), "void"),
                                (({"1": "lost", "2": "won"}), "lost")):
         history = rec.empty_history()
@@ -364,7 +399,7 @@ def test_malicious_stored_settlement_event_cannot_reach_the_public_api(
         monkeypatch):
     """Storage is untrusted on the way out, even if the write boundary was
     bypassed by editing history by hand."""
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     record = attested_record()
     record["settlement_events"] = [{
         "at": "2026-11-25T18:00:00Z",
@@ -389,7 +424,7 @@ def test_malicious_stored_settlement_event_cannot_reach_the_public_api(
 
 
 def test_nested_data_cannot_bypass_the_allowlist(monkeypatch):
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     record = attested_record()
     record["settlement_events"] = [
         {"leg_statuses": {"1": {"status": "won", "price": PRICE}}},
@@ -408,7 +443,7 @@ def test_nested_data_cannot_bypass_the_allowlist(monkeypatch):
 def test_corrupt_settlement_history_does_not_break_the_endpoint(
         client, empty_history, monkeypatch):
     """Corrupt history is skipped, never raised into the request path."""
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     record = attested_record()
     record["settlement_events"] = ["junk", {"leg_statuses": None},
                                    {"leg_statuses": ["x"]}, 42]
@@ -427,7 +462,7 @@ def test_corrupt_settlement_history_does_not_break_the_endpoint(
 def test_public_route_withholds_restricted_data_inside_settlement_events(
         client, empty_history, monkeypatch):
     """End to end: a stored record with a malicious settlement event."""
-    monkeypatch.delenv(FLAG, raising=False)
+    monkeypatch.delenv(LEGACY_FLAG, raising=False)
     record = attested_record()
     record["settlement_events"] = [{
         "at": "2026-11-25T18:00:00Z",

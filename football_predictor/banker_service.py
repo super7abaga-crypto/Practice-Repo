@@ -15,8 +15,6 @@ unauthenticated number never receives a band verdict. Missing odds are reported
 as missing, never as a failed band check.
 """
 
-import os
-
 import banker_verification
 from banker_odds import (
     OddsUnavailable,
@@ -67,7 +65,7 @@ PUBLIC_LEG_FIELDS = frozenset({
 
 PUBLIC_RECORD_FIELDS = frozenset({
     "date", "published_at", "status", "legs",
-    "combined_odds", "independence_estimate", "settlement_events",
+    "independence_estimate", "settlement_events",
 })
 
 #: A settlement event is stored, caller-supplied data that is later published,
@@ -77,15 +75,14 @@ PUBLIC_SETTLEMENT_EVENT_FIELDS = frozenset({"at", "leg_statuses"})
 
 PUBLIC_PERFORMANCE_FIELDS = frozenset({
     "total_published", "won", "lost", "void", "pending", "settled",
-    "win_rate", "odds_min", "odds_max",
-    "longest_win_streak", "longest_loss_streak",
+    "win_rate", "longest_win_streak", "longest_loss_streak",
 })
 
 PUBLIC_PAYLOAD_FIELDS = frozenset({
     "date", "state", "reason", "detail", "today",
     "history", "performance", "quarantined_records",
     "legs", "evaluated", "eligible", "threshold", "max_legs",
-    "combined_odds", "independence_estimate",
+    "independence_estimate",
 })
 
 #: Fields that may never appear in a public response, whatever any flag,
@@ -94,23 +91,15 @@ PUBLIC_PAYLOAD_FIELDS = frozenset({
 RESTRICTED_FIELDS = frozenset({
     "quoted_odds", "quoted_at", "bookmaker", "bookmakers",
     "price", "prices", "decimal_odds", "odds",
+    # A combined accumulator price, and any range over them, are price-derived
+    # values whose publication is not approved. They are named here rather than
+    # merely left out of an allowlist, so no later allowlist edit, environment
+    # variable or flag can reintroduce them.
+    "combined_odds", "odds_min", "odds_max",
     "signature", "signatures", "key_id",
     "provider", "provider_response", "attestation", "attestations",
     "raw", "source", "verification_method", "verified_at", "provider_verified",
 })
-
-#: Publishing the combined accumulator price needs written provider
-#: clarification and CEO approval. Off unless an operator turns it on, and read
-#: per call so it can never be frozen at import time.
-COMBINED_ODDS_FLAG = "BANKER_PUBLISH_COMBINED_ODDS"
-
-_TRUTHY = frozenset({"1", "true", "yes", "on"})
-
-
-def combined_odds_publishable() -> bool:
-    """Whether the combined price may be published. Default: no."""
-    return os.environ.get(COMBINED_ODDS_FLAG, "").strip().lower() in _TRUTHY
-
 
 SETTLEMENT_STATUSES = frozenset(LEG_STATUSES)
 
@@ -152,17 +141,13 @@ def _public_settlement_events(events, known_fixtures) -> list:
 
 
 def _public_performance(perf) -> dict:
-    """The performance block, with price aggregates withheld by default.
+    """The performance block, with the price range withheld unconditionally.
 
     `odds_min` and `odds_max` are combined accumulator prices in aggregate.
     Withholding each record's price while publishing its range would defeat the
-    point of withholding, so both follow the same flag.
+    point of withholding, so neither is published at all.
     """
-    view = _project(perf, PUBLIC_PERFORMANCE_FIELDS)
-    if not combined_odds_publishable():
-        view["odds_min"] = None
-        view["odds_max"] = None
-    return view
+    return _project(perf, PUBLIC_PERFORMANCE_FIELDS)
 
 
 def _project(fields, allowed):
@@ -234,8 +219,6 @@ def serialise_record(record) -> dict:
         "published_at": record.get("published_at"),
         "status": settlement_status(record),
         "legs": [_project(leg, PUBLIC_LEG_FIELDS) for leg in record["legs"]],
-        "combined_odds": (record["combined_odds"]
-                          if combined_odds_publishable() else None),
         "independence_estimate": independence_estimate_from_record(record),
         "settlement_events": _public_settlement_events(
             record.get("settlement_events", []),
@@ -343,8 +326,9 @@ def evaluate_today(candidates, quotes_by_fixture=None, threshold=THRESHOLD,
                      "detail": "quotes are present but are not usable decimal prices"})
         return base
 
-    if combined_odds_publishable():
-        base["combined_odds"] = float(combined)
+    # `combined` is computed for the band verdict only. It is never attached to
+    # a public field: publishing it needs written provider clarification and a
+    # separate CEO approval, so there is no switch that can turn it on.
 
     # 4. The band, with below and above reported separately.
     verdict = band_status(combined)
