@@ -8,7 +8,7 @@ what is still open. Newest information at the bottom of each section.
 | Item | Value |
 |---|---|
 | Branch | `feature/banker-of-the-day` |
-| PR | #6, open, **not merged**, **not deployed** |
+| PR | #6, **merged** into `main` as `54a8ec4`, **not deployed** |
 | Base | `main` at `319938dade6e92777e6f1de333b0fe696da4f4b8` |
 | Accepted Phase C1 head | `387014f228baf5495336be226b1253cbef9bac31` |
 | History | Append-only. No rebase, squash, amend or rewrite. |
@@ -22,6 +22,36 @@ what is still open. Newest information at the bottom of each section.
 | `cd8a857` | Quote trust boundary: attestation registry replaces caller-supplied fields |
 | `387014f` | Moved test registration out of the production module (accepted C1 head) |
 | `c2d2c7b` | Review round 2: history provenance bypass closed, combined price verified, orphan comment removed |
+| `db3f328` | Provider approval, restart policy and Phase C2 design recorded |
+| `638a399` | Provider position corrected; price disclosure marked blocked |
+| `709140a` | Provider-permission wording corrected for price disclosure |
+| `a43b6f9` | GitHub Actions CI added (full suite, Python 3.11, read-only) |
+| `dd9a342` | Stale "no CI" claim replaced with verified CI state |
+| `e6d3ea6` | CI bullet moved to an "Automated testing and CI" section |
+| `54a8ec4` | Merge commit: PR #6 into `main` |
+
+## Merge record
+
+- **PR #6 merged into `main`** on 25 November 2026 (2026-11-25T20:57:42Z UTC).
+- **Merge commit:** `54a8ec47e4fafbf9649bdf43035ab3b87073f513`. Parents are
+  `319938d` (previous `main`) and `e6d3ea6` (the merged PR head).
+- **CI verification:** both workflows on the merged head `e6d3ea6` completed
+  successfully - runs `45699506784` (pull_request) and `45699498039` (push) -
+  with 189 tests passing and one third-party Starlette/httpx deprecation
+  warning. These are GitHub-executed results on the merged head, not local runs.
+- **Scope merged:** 27 files, +3623 / -2. Five banker modules
+  (`banker_odds.py`, `banker_records.py`, `banker_selection.py`,
+  `banker_service.py`, `banker_verification.py`), an additive `serve.py`
+  adapter (+68 / -0), six design and provenance documents, ten files under
+  `tests/` (nine new, plus a requirements-guard addition in `test_web.py`), the
+  CI workflow, and frontend additions (`app.js`, `index.html`, `styles.css`).
+  `elo.py`, `storage.py`, `live_data.py`, `main.py` and
+  `data/ratings_snapshot.json` are unchanged by the merge.
+- **Merging does not activate live odds integration.** The provider stays
+  disconnected, `quotes_by_fixture` stays empty, and no account, key or
+  credential exists.
+- **Merging does not authorise deployment.** Production still runs `319938d`,
+  which predates the Banker work, so `/api/banker` is not served in production.
 
 ## Decisions
 
@@ -77,8 +107,26 @@ what is still open. Newest information at the bottom of each section.
 2. Place the key in the Render environment.
 3. Implement `banker_provider.py` against `docs/banker-phase-c2-integration.md`.
 4. Deploy anything, anywhere.
-5. Merge PR #6.
-6. Any decision on football-data.org, whose permission request is unanswered.
+5. Any decision on football-data.org, whose permission request is unanswered.
+
+## Outstanding Phase C2 prerequisites
+
+The merge does not satisfy any of these; each remains open.
+
+1. A **trusted server-side provider integration** that fetches prices itself,
+   holds the key in the deployment environment, and records bookmaker, market,
+   selection, quoted decimal price and timestamp per leg.
+2. A **stronger provenance mechanism** than the in-process registry: signed
+   provider responses, or server-side re-verification of every leg at
+   publication time.
+3. **Attestation that survives a restart and a multi-worker deployment.** The
+   registry is process memory, so history is withheld after a restart.
+4. **Written clarification of the raw bookmaker-price disclosure boundary**
+   before any individual price is published through the public API. This is an
+   unconfirmed boundary, not a provider prohibition.
+5. **A decision on football-data.org**, whose permission request remains
+   unanswered.
+6. **Explicit CEO authorisation to deploy.**
 
 ## Evidence
 
