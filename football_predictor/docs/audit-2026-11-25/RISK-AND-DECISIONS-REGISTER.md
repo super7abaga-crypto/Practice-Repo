@@ -34,9 +34,11 @@ likelihood.
 ### P2 - Awaiting a CEO decision
 
 2. **Deploy `d9a0d42` to production, or explicitly defer.** The Banker foundation
-   is merged, green and inert: `/api/banker` would return `state: unavailable`
-   with no prices, no provider and no combined odds. Deploying changes production
-   from 404 to a live endpoint. *Type: decision. Requires explicit authorisation.*
+   is merged, green and undeployed. `/api/banker` would return `state: unavailable`
+   with no prices, no provider and no combined odds, so the endpoint and its
+   privacy controls are implemented while the live odds product is not
+   operational. Deploying changes production from 404 to a live endpoint.
+   *Type: decision. Requires explicit authorisation.*
 3. **PR #5 - review and merge, or keep frozen.** It carries the ratings rebuild
    that would improve prediction quality, and has been frozen at `2e8fba7` since
    24 November while `main` moved three times. It needs a review decision and it

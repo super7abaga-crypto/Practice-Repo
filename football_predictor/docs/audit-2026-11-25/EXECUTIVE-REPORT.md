@@ -10,9 +10,10 @@ commit. Seven PRs are merged (#1, #2, #3, #4, #6, #7, #8); only PR #5 remains
 open. Production still runs `319938d`, the Champions League commit from 24
 November, so nothing built since has been served to a user.
 
-The Banker Of The Day foundation is therefore complete, reviewed and green, but
-entirely inert: no provider, no prices, no scheduler, no durable storage, no
-deployment.
+The Banker Of The Day foundation is therefore implemented, reviewed and green,
+but undeployed: the selection, API and privacy logic are merged and tested, while
+the live odds product is not operational. There is no provider, no price, no
+scheduler and no durable storage, and none of it is served in production.
 
 ## What the hardening work delivered
 
@@ -55,8 +56,8 @@ changes documentation only: no Python, JavaScript, CSS, test or data file.
 ## Recommended next three actions
 
 **1. Merge this documentation correction.** It is the cheapest item on the list and
-it removes the only inaccuracy found. Zero risk: no code, no behaviour, no
-deployment.
+it removes the only inaccuracy found. No application runtime or deployment
+impact: this is a documentation-only correction, subject to normal factual review.
 
 **2. Decide the deployment of `d9a0d42`.** The merged foundation is safe to expose:
 with no provider connected, `/api/banker` would return `state: unavailable`, no
