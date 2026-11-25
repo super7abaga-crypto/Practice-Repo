@@ -21,8 +21,10 @@ public access, and Champions League ratings. The last three were hardening, and
 that is where the durable value sits.
 
 The Banker work began with a model that could be talked into trusting itself.
-Thirteen issues were found and closed between `00f473c` and `1f5ffe8`, five of
-them security-relevant:
+Eleven defects in the code were found and fixed on the branch between `00f473c`
+and `1f5ffe8`, five of them security-relevant. A further documentation defect,
+left stale by the merges, is fixed in this PR. Separately, the history document
+records process and data failures that are not defects in our code.
 
 1. A caller-supplied flag could mark a quote as provider-verified.
 2. Test hooks lived inside the production module.
