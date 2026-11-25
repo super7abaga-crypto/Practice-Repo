@@ -1010,3 +1010,187 @@ table.ratings tbody tr:last-child td { border-bottom: 0; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   BANKER OF THE DAY
+   A featured daily accumulator. Deliberately restrained: the combined odds
+   are prominent, but nothing here implies certainty. Status colours carry
+   meaning (won/lost/pending/void), and the amber "none" state is used for
+   a day with no qualified selection rather than a green success badge.
+   ========================================================================== */
+
+.panel-note {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--dim);
+}
+
+.banker-panel { margin-bottom: 18px; }
+
+.banker-skeleton { display: grid; gap: 10px; }
+.banker-skeleton .skeleton { height: 88px; border-radius: var(--r-sm); }
+
+.banker-state {
+  border: 1px dashed var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-elev);
+  padding: 28px 22px;
+  text-align: center;
+}
+.banker-state-icon {
+  width: 38px; height: 38px;
+  margin: 0 auto 10px;
+  color: var(--dim);
+}
+.banker-state-icon svg { width: 100%; height: 100%; }
+.banker-state-title {
+  margin: 0 0 6px;
+  font-size: 1.02rem;
+  font-weight: 650;
+  color: var(--text);
+}
+.banker-state-body {
+  margin: 0 auto;
+  max-width: 52ch;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.banker-state-none { border-color: rgba(245, 158, 11, 0.35); background: var(--amber-soft); }
+.banker-state-none .banker-state-icon { color: var(--amber); }
+.banker-state-unavailable { border-color: var(--border-soft); }
+
+.banker-card {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--bg-elev) 100%);
+  overflow: hidden;
+}
+.banker-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.banker-kicker {
+  margin: 0 0 8px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.banker-total { text-align: right; }
+.banker-total-value {
+  display: block;
+  font-family: var(--mono);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+}
+.banker-total-label {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.banker-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.banker-badge-won { color: var(--green); border-color: rgba(34,197,94,0.4); background: var(--green-soft); }
+.banker-badge-lost { color: var(--red); border-color: rgba(248,113,113,0.4); background: var(--red-soft); }
+.banker-badge-void { color: var(--dim); }
+.banker-badge-pending { color: var(--sky); border-color: rgba(56,189,248,0.4); background: var(--sky-soft); }
+
+.banker-legs { list-style: none; margin: 0; padding: 0; }
+.banker-leg {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.banker-leg:last-child { border-bottom: 0; }
+.banker-leg-match { margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--text); }
+.banker-leg-meta { margin: 3px 0 0; font-size: 0.76rem; color: var(--dim); }
+.banker-leg-side { text-align: right; }
+.banker-leg-pick { margin: 0; font-size: 0.86rem; font-weight: 600; color: var(--sky); }
+.banker-leg-prob { margin: 3px 0 0; font-family: var(--mono); font-size: 0.76rem; color: var(--muted); }
+.banker-leg-price { text-align: right; min-width: 92px; }
+.banker-price { display: block; font-family: var(--mono); font-size: 1rem; font-weight: 700; color: var(--text); }
+.banker-price-src { display: block; margin-top: 2px; font-size: 0.68rem; color: var(--dim); }
+.banker-price-missing { font-size: 0.74rem; color: var(--dim); font-style: italic; }
+
+.banker-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 0.74rem;
+  color: var(--dim);
+}
+
+.banker-perf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 1px;
+  margin: 0;
+  background: var(--border-soft);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.banker-perf-cell { background: var(--bg-elev); padding: 12px 14px; }
+.banker-perf-cell dt {
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.banker-perf-cell dd {
+  margin: 5px 0 0;
+  font-family: var(--mono);
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--text);
+}
+.banker-perf-empty { margin: 0; font-size: 0.86rem; color: var(--dim); }
+
+.banker-disclaimer {
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  border-left: 2px solid var(--border);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--dim);
+}
+
+@media (max-width: 640px) {
+  .banker-card-head { flex-direction: column; }
+  .banker-total { text-align: left; }
+  .banker-total-value { font-size: 1.7rem; }
+  .banker-leg {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "main side" "price price";
+    gap: 8px 12px;
+  }
+  .banker-leg-main { grid-area: main; }
+  .banker-leg-side { grid-area: side; }
+  .banker-leg-price { grid-area: price; text-align: left; min-width: 0; }
+}
