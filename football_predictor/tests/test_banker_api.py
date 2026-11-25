@@ -79,7 +79,7 @@ def test_qualified_model_selection_without_odds_is_unavailable(
                         lambda: {"Strong FC": 2000.0, "Weak FC": 1200.0})
     body = client.get("/api/banker").json()
     assert body["state"] == "unavailable"
-    assert body["reason"] == "no_verified_odds_source"
+    assert body["reason"] == "no_verified_odds"
     assert body["combined_odds"] is None
 
 
@@ -93,7 +93,7 @@ def test_no_qualified_selection_when_nothing_clears_threshold(
                         lambda: {"Even A": 1500.0, "Even B": 1500.0})
     body = client.get("/api/banker").json()
     assert body["state"] == "no_qualified_selection"
-    assert body["reason"] == "below_threshold"
+    assert body["reason"] == "no_eligible_selections"
 
 
 def test_finished_fixtures_are_excluded(client, empty_history, monkeypatch):

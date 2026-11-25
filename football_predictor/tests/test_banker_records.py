@@ -24,6 +24,10 @@ def leg(fixture_id, price="1.60", selection="home_win"):
         "quoted_odds": price,
         "bookmaker": "Synthetic Test Book (not a real bookmaker)",
         "quoted_at": "2026-11-25T09:00:00Z",
+        # A bookmaker name proves nothing; publication needs a verification
+        # record. These are SYNTHETIC TEST VALUES, not real quotes.
+        "verification_method": "provider_response",
+        "verified_at": "2026-11-25T09:00:05Z",
     }
 
 

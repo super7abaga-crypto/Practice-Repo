@@ -123,14 +123,20 @@
      banker of the day
      --------------------------------------------------------------------- */
 
+  // Each code names the actual obstacle. A missing price is never reported as
+  // a failed odds-band check, and "below" is never merged with "above".
   const BANKER_REASONS = {
-    no_candidates: "No fixtures were available to evaluate for this day.",
-    below_threshold: "No fixture reached the 0.70 model threshold.",
-    insufficient_legs: "Not enough qualifying selections to build an accumulator.",
-    odds_out_of_band: "The combined quoted odds fell outside the 2.00–5.00 band.",
-    no_verified_odds_source:
-      "No verified bookmaker prices are available, so no accumulator can be qualified. MatchLab will not estimate a price to fill the gap.",
+    no_fixtures: "There are no fixtures on this date, so there was nothing to evaluate.",
+    no_eligible_selections:
+      "Fixtures were evaluated, but none reached the 0.70 model threshold, so no accumulator could be built.",
+    no_verified_odds:
+      "Selections qualified on the model, but no provider-verified bookmaker price exists for them. MatchLab will not estimate, derive or borrow a price to fill the gap.",
+    odds_below_minimum:
+      "Every selection qualified and the prices were verified, but the combined price fell below 2.00, so the accumulator was not published.",
+    odds_above_maximum:
+      "Every selection qualified and the prices were verified, but the combined price rose above 5.00, so the accumulator was not published.",
     fixtures_unavailable: "Fixture data could not be loaded, so nothing could be evaluated.",
+    incomplete_prediction: "A fixture was missing usable prediction data, so it was excluded.",
     published: "Published and frozen at the moment shown below.",
   };
 
@@ -186,7 +192,7 @@
       <ol class="banker-legs">${legs}</ol>
       <footer class="banker-card-foot">
         <span>Published ${escapeHtml(record.published_at || "")}</span>
-        <span>Model-implied ${pct(record.combined_model_probability)} under an independence assumption — not a chance of winning</span>
+        <span>Individual model probabilities are shown per selection. They are not a promise about the accumulator.</span>
       </footer>
     </article>`;
   }

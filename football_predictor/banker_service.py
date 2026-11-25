@@ -2,21 +2,30 @@
 Orchestration for Banker Of The Day.
 
 Composes selection, odds validation and records into the single payload the
-interface renders. The state machine is deliberately conservative:
+interface renders. Every outcome names the actual obstacle:
 
-    available              - a published record exists, with verified quotes
-    no_qualified_selection - rules evaluated and nothing qualified
-    unavailable            - required data is missing, so nothing can be judged
+    available              - published record, or a qualified accumulator
+    no_qualified_selection - rules ran; nothing eligible, or verified odds
+                             outside 2.00-5.00 (below / above reported apart)
+    unavailable            - required data missing: no fixtures, incomplete
+                             predictions, or no provider-verified quotes
 
-A model-qualified accumulator with no verified bookmaker quotes is
-"unavailable", never "available". Missing odds must not silently become 1.00,
-an estimate or a model-derived price.
+Ordering matters. Provider verification is checked BEFORE the band, so an
+unauthenticated number never receives a band verdict. Missing odds are reported
+as missing, never as a failed band check.
 """
 
-from banker_odds import OddsUnavailable, combined_odds, in_band
+from banker_odds import (
+    OddsUnavailable,
+    UnverifiedQuote,
+    band_status,
+    combined_odds,
+    require_provider_verified,
+)
 from banker_records import load_history, performance, settlement_status
 from banker_selection import (
     MAX_LEGS,
+    REASON_NO_FIXTURES,
     REASON_QUALIFIED,
     THRESHOLD,
     combined_model_probability,
@@ -27,8 +36,33 @@ STATE_AVAILABLE = "available"
 STATE_NO_SELECTION = "no_qualified_selection"
 STATE_UNAVAILABLE = "unavailable"
 
-REASON_NO_ODDS = "no_verified_odds_source"
-REASON_ODDS_OUT_OF_BAND = "odds_out_of_band"
+REASON_PUBLISHED = "published"
+REASON_QUALIFIED = REASON_QUALIFIED
+REASON_NO_FIXTURES = REASON_NO_FIXTURES
+REASON_NO_ELIGIBLE = "no_eligible_selections"
+REASON_NO_VERIFIED_ODDS = "no_verified_odds"
+REASON_ODDS_BELOW = "odds_below_minimum"
+REASON_ODDS_ABOVE = "odds_above_maximum"
+REASON_FIXTURES_UNAVAILABLE = "fixtures_unavailable"
+REASON_INCOMPLETE_PREDICTION = "incomplete_prediction"
+
+#: The independence product is an analytical estimate, not a win probability.
+INDEPENDENCE_LABEL = "unvalidated independence-based estimate"
+
+
+def independence_estimate(legs) -> dict:
+    """The independence product, labelled for what it is.
+
+    Multiplying leg probabilities assumes the legs are independent. That
+    assumption is unverified for any given day, so the result is an analytical
+    estimate and must never be presented as a validated chance of winning.
+    """
+    return {
+        "value": combined_model_probability(legs),
+        "label": INDEPENDENCE_LABEL,
+        "method": "product of individual model probabilities, assuming independence",
+        "validated": False,
+    }
 
 
 def published_for(history, date):
@@ -61,19 +95,46 @@ def serialise_record(record) -> dict:
             for leg in record["legs"]
         ],
         "combined_odds": record["combined_odds"],
-        "combined_model_probability": record["combined_model_probability"],
-        "independence_assumption": True,
+        "independence_estimate": independence_estimate_from_record(record),
         "odds_verified": record.get("odds_verified", False),
         "settlement_events": record.get("settlement_events", []),
     }
+
+
+def independence_estimate_from_record(record) -> dict | None:
+    """Rebuild the labelled estimate from a stored record, if present."""
+    value = record.get("combined_model_probability")
+    if value is None:
+        return None
+    return {
+        "value": value,
+        "label": INDEPENDENCE_LABEL,
+        "method": "product of individual model probabilities, assuming independence",
+        "validated": False,
+    }
+
+
+def _legs_payload(legs):
+    return [
+        {
+            "fixture_id": leg.fixture_id,
+            "home_team": leg.home_team,
+            "away_team": leg.away_team,
+            "competition": leg.competition,
+            "kickoff_utc": leg.kickoff_utc,
+            "selection": leg.selection,
+            "model_probability": leg.model_probability,
+        }
+        for leg in legs
+    ]
 
 
 def evaluate_today(candidates, quotes_by_fixture=None, threshold=THRESHOLD,
                    max_legs=MAX_LEGS, min_legs=1) -> dict:
     """Run the rules and the odds gate for one day.
 
-    `quotes_by_fixture` maps fixture_id -> banker_odds.Quote. In Phase C1 no
-    provider exists, so it is empty and a model-qualified accumulator reports
+    `quotes_by_fixture` maps fixture_id -> banker_odds.Quote. No provider client
+    exists in Phase C1, so it is empty and a model-qualified accumulator reports
     as unavailable rather than being dressed up as publishable.
     """
     quotes_by_fixture = quotes_by_fixture or {}
@@ -85,61 +146,54 @@ def evaluate_today(candidates, quotes_by_fixture=None, threshold=THRESHOLD,
         "eligible": result.eligible,
         "threshold": threshold,
         "max_legs": max_legs,
+        "legs": [],
+        "combined_odds": None,
+        "independence_estimate": None,
     }
 
     if not result.qualified:
-        base.update({
-            "state": STATE_NO_SELECTION,
-            "reason": result.reason,
-            "legs": [],
-            "combined_odds": None,
-        })
+        # An empty calendar is a determinable answer ("nothing on"), not missing
+        # data, so it is a no-selection day rather than an unavailable one.
+        base.update({"state": STATE_NO_SELECTION, "reason": result.reason})
         return base
 
-    legs = [
-        {
-            "fixture_id": leg.fixture_id,
-            "home_team": leg.home_team,
-            "away_team": leg.away_team,
-            "competition": leg.competition,
-            "kickoff_utc": leg.kickoff_utc,
-            "selection": leg.selection,
-            "model_probability": leg.model_probability,
-        }
-        for leg in result.legs
-    ]
+    legs = _legs_payload(result.legs)
+    base["legs"] = legs
+    base["independence_estimate"] = independence_estimate(result.legs)
 
     quotes = [quotes_by_fixture.get(leg.fixture_id) for leg in result.legs]
+
+    # 1. Presence. A missing price is missing, not "out of band".
     if any(quote is None for quote in quotes):
-        base.update({
-            "state": STATE_UNAVAILABLE,
-            "reason": REASON_NO_ODDS,
-            "legs": legs,
-            "combined_odds": None,
-            "combined_model_probability": combined_model_probability(result.legs),
-        })
+        base.update({"state": STATE_UNAVAILABLE, "reason": REASON_NO_VERIFIED_ODDS,
+                     "detail": "no quote available for at least one leg"})
         return base
 
+    # 2. Authenticity, checked BEFORE any band judgement.
+    try:
+        require_provider_verified(quotes)
+    except UnverifiedQuote as exc:
+        base.update({"state": STATE_UNAVAILABLE, "reason": REASON_NO_VERIFIED_ODDS,
+                     "detail": str(exc)})
+        return base
+
+    # 3. Arithmetic on real prices.
     try:
         combined = combined_odds(quotes)
     except OddsUnavailable as exc:
-        base.update({
-            "state": STATE_UNAVAILABLE,
-            "reason": REASON_NO_ODDS,
-            "detail": str(exc),
-            "legs": legs,
-            "combined_odds": None,
-        })
+        base.update({"state": STATE_UNAVAILABLE, "reason": REASON_NO_VERIFIED_ODDS,
+                     "detail": str(exc)})
         return base
 
-    if not in_band(combined):
-        base.update({
-            "state": STATE_NO_SELECTION,
-            "reason": REASON_ODDS_OUT_OF_BAND,
-            "legs": legs,
-            "combined_odds": float(combined),
-            "combined_model_probability": combined_model_probability(result.legs),
-        })
+    base["combined_odds"] = float(combined)
+
+    # 4. The band, with below and above reported separately.
+    verdict = band_status(combined)
+    if verdict == "below":
+        base.update({"state": STATE_NO_SELECTION, "reason": REASON_ODDS_BELOW})
+        return base
+    if verdict == "above":
+        base.update({"state": STATE_NO_SELECTION, "reason": REASON_ODDS_ABOVE})
         return base
 
     base.update({
@@ -150,9 +204,6 @@ def evaluate_today(candidates, quotes_by_fixture=None, threshold=THRESHOLD,
                  bookmaker=quote.bookmaker, quoted_at=quote.quoted_at)
             for leg, quote in zip(legs, quotes)
         ],
-        "combined_odds": float(combined),
-        "combined_model_probability": combined_model_probability(result.legs),
-        "independence_assumption": True,
     })
     return base
 
@@ -172,13 +223,13 @@ def build_payload(history_path, date, candidates=None, quotes_by_fixture=None,
     record = published_for(history, date)
     if record is not None:
         payload.update({"state": STATE_AVAILABLE,
-                        "reason": "published",
+                        "reason": REASON_PUBLISHED,
                         "today": serialise_record(record)})
         return payload
 
     if candidates_error is not None:
         payload.update({"state": STATE_UNAVAILABLE,
-                        "reason": "fixtures_unavailable",
+                        "reason": REASON_FIXTURES_UNAVAILABLE,
                         "detail": str(candidates_error),
                         "today": None})
         return payload

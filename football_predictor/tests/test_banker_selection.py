@@ -53,19 +53,19 @@ def test_fewer_than_three_eligible_still_selects_what_qualifies():
 def test_min_legs_can_reject_a_thin_day():
     result = sel.select_legs([candidate(1, 0.90, 0.06, 0.04)], min_legs=2)
     assert not result.qualified
-    assert result.reason == sel.REASON_INSUFFICIENT_LEGS
+    assert result.reason == sel.REASON_NO_ELIGIBLE_SELECTIONS
 
 
 def test_no_eligible_selection():
     result = sel.select_legs([candidate(1, 0.45, 0.30, 0.25)])
     assert not result.qualified
-    assert result.reason == sel.REASON_BELOW_THRESHOLD
+    assert result.reason == sel.REASON_NO_ELIGIBLE_SELECTIONS
     assert result.legs == []
 
 
 def test_no_candidates_at_all():
-    assert sel.select_legs([]).reason == sel.REASON_NO_CANDIDATES
-    assert sel.select_legs(None).reason == sel.REASON_NO_CANDIDATES
+    assert sel.select_legs([]).reason == sel.REASON_NO_FIXTURES
+    assert sel.select_legs(None).reason == sel.REASON_NO_FIXTURES
 
 
 def test_threshold_is_inclusive_at_seventy_percent():

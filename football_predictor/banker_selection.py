@@ -21,10 +21,11 @@ MAX_LEGS = 3
 MARKETS = ("home_win", "draw", "away_win")
 SUM_TOLERANCE = 0.02
 
+# Reason codes name the ACTUAL obstacle. "No fixtures to look at" and "fixtures
+# looked at, none good enough" are different outcomes and must not be merged.
 REASON_QUALIFIED = "qualified"
-REASON_NO_CANDIDATES = "no_candidates"
-REASON_BELOW_THRESHOLD = "below_threshold"
-REASON_INSUFFICIENT_LEGS = "insufficient_legs"
+REASON_NO_FIXTURES = "no_fixtures"
+REASON_NO_ELIGIBLE_SELECTIONS = "no_eligible_selections"
 
 
 class IncompletePrediction(ValueError):
@@ -55,7 +56,7 @@ class Leg:
 @dataclass
 class SelectionResult:
     legs: list = field(default_factory=list)
-    reason: str = REASON_NO_CANDIDATES
+    reason: str = REASON_NO_FIXTURES
     evaluated: int = 0
     eligible: int = 0
     dropped_duplicates: int = 0
@@ -118,7 +119,7 @@ def select_legs(candidates, threshold=THRESHOLD, max_legs=MAX_LEGS,
 
     result.evaluated = len(unique)
     if not unique:
-        result.reason = REASON_NO_CANDIDATES
+        result.reason = REASON_NO_FIXTURES
         return result
 
     ranked = []
@@ -139,14 +140,14 @@ def select_legs(candidates, threshold=THRESHOLD, max_legs=MAX_LEGS,
 
     result.eligible = len(ranked)
     if not ranked:
-        result.reason = REASON_BELOW_THRESHOLD
+        result.reason = REASON_NO_ELIGIBLE_SELECTIONS
         return result
 
     ranked.sort(key=lambda leg: (-leg.model_probability, leg.kickoff_utc,
                                  leg.fixture_id))
     chosen = ranked[:max_legs]
     if len(chosen) < max(1, min_legs):
-        result.reason = REASON_INSUFFICIENT_LEGS
+        result.reason = REASON_NO_ELIGIBLE_SELECTIONS
         return result
 
     result.legs = chosen
