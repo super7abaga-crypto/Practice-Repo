@@ -211,8 +211,10 @@ def serialise_record(record) -> dict:
 
     The stored record is data, not a public document. It carries quoted prices,
     bookmaker names and timestamps; none of them leaves this function. The
-    combined price is published only when the flag allows it, and the result is
-    projected through the allowlist afterwards so a mistake here cannot leak.
+    combined price is never included in the public record: publishing it needs
+    written provider clarification and a separate CEO approval, so no switch or
+    setting can turn it on. The result is projected through the allowlist
+    afterwards so a mistake here cannot leak.
     """
     view = {
         "date": record["date"],
