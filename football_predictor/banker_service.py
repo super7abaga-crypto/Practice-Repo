@@ -22,6 +22,7 @@ from banker_odds import (
     combined_odds,
 )
 from banker_records import (
+    LEG_STATUSES,
     load_history,
     performance,
     revalidate_stored_record,
@@ -52,6 +53,115 @@ REASON_INCOMPLETE_PREDICTION = "incomplete_prediction"
 
 #: The independence product is an analytical estimate, not a win probability.
 INDEPENDENCE_LABEL = "unvalidated independence-based estimate"
+
+#: ---------------------------------------------------------------- public shape
+#: The public API is an allowlist, not a denylist. A field that is not named
+#: below cannot be published, so a future edit cannot leak by forgetting to
+#: strip something. Everything the interface needs is here; nothing else is.
+PUBLIC_LEG_FIELDS = frozenset({
+    "fixture_id", "home_team", "away_team", "competition",
+    "kickoff_utc", "selection", "model_probability",
+})
+
+PUBLIC_RECORD_FIELDS = frozenset({
+    "date", "published_at", "status", "legs",
+    "independence_estimate", "settlement_events",
+})
+
+#: A settlement event is stored, caller-supplied data that is later published,
+#: so it gets its own schema rather than riding on the record's. Only a
+#: timestamp and a mapping of known fixtures to permitted statuses may appear.
+PUBLIC_SETTLEMENT_EVENT_FIELDS = frozenset({"at", "leg_statuses"})
+
+PUBLIC_PERFORMANCE_FIELDS = frozenset({
+    "total_published", "won", "lost", "void", "pending", "settled",
+    "win_rate", "longest_win_streak", "longest_loss_streak",
+})
+
+PUBLIC_PAYLOAD_FIELDS = frozenset({
+    "date", "state", "reason", "detail", "today",
+    "history", "performance", "quarantined_records",
+    "legs", "evaluated", "eligible", "threshold", "max_legs",
+    "independence_estimate",
+})
+
+#: Fields that may never appear in a public response, whatever any flag,
+#: environment variable or later refactor says. Applied AFTER every other
+#: decision, so no flag can reintroduce one.
+RESTRICTED_FIELDS = frozenset({
+    "quoted_odds", "quoted_at", "bookmaker", "bookmakers",
+    "price", "prices", "decimal_odds", "odds",
+    # A combined accumulator price, and any range over them, are price-derived
+    # values whose publication is not approved. They are named here rather than
+    # merely left out of an allowlist, so no later allowlist edit, environment
+    # variable or flag can reintroduce them.
+    "combined_odds", "odds_min", "odds_max",
+    "signature", "signatures", "key_id",
+    "provider", "provider_response", "attestation", "attestations",
+    "raw", "source", "verification_method", "verified_at", "provider_verified",
+})
+
+SETTLEMENT_STATUSES = frozenset(LEG_STATUSES)
+
+
+def _public_settlement_events(events, known_fixtures) -> list:
+    """Settlement history, rebuilt from validated scalars only.
+
+    Events arrive from storage, which may have been hand-edited, so they are
+    untrusted on the way out. An event contributes at most a string timestamp
+    and a mapping of known fixture ids to permitted statuses; every other field,
+    and anything nested, is dropped. Because the output is rebuilt rather than
+    filtered, no depth of nesting can carry a price, a bookmaker name or a
+    provider object to the client.
+    """
+    clean = []
+    for event in events or []:
+        if not isinstance(event, dict):
+            continue
+        leg_statuses = event.get("leg_statuses")
+        if not isinstance(leg_statuses, dict):
+            continue
+        allowed = {}
+        for fixture_id, status in leg_statuses.items():
+            if not isinstance(fixture_id, str) or not isinstance(status, str):
+                continue
+            if fixture_id not in known_fixtures:
+                continue
+            if status not in SETTLEMENT_STATUSES:
+                continue
+            allowed[fixture_id] = status
+        if not allowed:
+            continue
+        view = {"leg_statuses": allowed}
+        at = event.get("at")
+        if isinstance(at, str):
+            view["at"] = at
+        clean.append(_project(view, PUBLIC_SETTLEMENT_EVENT_FIELDS))
+    return clean
+
+
+def _public_performance(perf) -> dict:
+    """The performance block, with the price range withheld unconditionally.
+
+    `odds_min` and `odds_max` are combined accumulator prices in aggregate.
+    Withholding each record's price while publishing its range would defeat the
+    point of withholding, so neither is published at all.
+    """
+    return _project(perf, PUBLIC_PERFORMANCE_FIELDS)
+
+
+def _project(fields, allowed):
+    """Keep only allowed keys, and never a restricted one.
+
+    The restricted set wins over the allowlist on purpose: adding a name to an
+    allowlist by mistake still cannot publish a price, a bookmaker or a
+    signature.
+    """
+    return {
+        key: value
+        for key, value in fields.items()
+        if key in allowed and key not in RESTRICTED_FIELDS
+    }
 
 
 def independence_estimate(legs) -> dict:
@@ -97,31 +207,27 @@ def published_for(history, date):
 
 
 def serialise_record(record) -> dict:
-    """Shape a stored record for the interface, with derived status."""
-    return {
+    """Shape a stored record for the interface, with derived status.
+
+    The stored record is data, not a public document. It carries quoted prices,
+    bookmaker names and timestamps; none of them leaves this function. The
+    combined price is never included in the public record: publishing it needs
+    written provider clarification and a separate CEO approval, so no switch or
+    setting can turn it on. The result is projected through the allowlist
+    afterwards so a mistake here cannot leak.
+    """
+    view = {
         "date": record["date"],
         "published_at": record.get("published_at"),
         "status": settlement_status(record),
-        "legs": [
-            {
-                "fixture_id": leg["fixture_id"],
-                "home_team": leg["home_team"],
-                "away_team": leg["away_team"],
-                "competition": leg["competition"],
-                "kickoff_utc": leg["kickoff_utc"],
-                "selection": leg["selection"],
-                "model_probability": leg["model_probability"],
-                "quoted_odds": leg["quoted_odds"],
-                "bookmaker": leg["bookmaker"],
-                "quoted_at": leg["quoted_at"],
-            }
-            for leg in record["legs"]
-        ],
-        "combined_odds": record["combined_odds"],
+        "legs": [_project(leg, PUBLIC_LEG_FIELDS) for leg in record["legs"]],
         "independence_estimate": independence_estimate_from_record(record),
-        "odds_verified": record.get("odds_verified", False),
-        "settlement_events": record.get("settlement_events", []),
+        "settlement_events": _public_settlement_events(
+            record.get("settlement_events", []),
+            {leg["fixture_id"] for leg in record["legs"]},
+        ),
     }
+    return _project(view, PUBLIC_RECORD_FIELDS)
 
 
 def independence_estimate_from_record(record) -> dict | None:
@@ -215,12 +321,16 @@ def evaluate_today(candidates, quotes_by_fixture=None, threshold=THRESHOLD,
     # 3. Arithmetic on real prices.
     try:
         combined = combined_odds(quotes)
-    except OddsUnavailable as exc:
+    except OddsUnavailable:
+        # The exception text can quote the offending value, and `detail` is
+        # public, so the message is fixed rather than interpolated.
         base.update({"state": STATE_UNAVAILABLE, "reason": REASON_NO_VERIFIED_ODDS,
-                     "detail": str(exc)})
+                     "detail": "quotes are present but are not usable decimal prices"})
         return base
 
-    base["combined_odds"] = float(combined)
+    # `combined` is computed for the band verdict only. It is never attached to
+    # a public field: publishing it needs written provider clarification and a
+    # separate CEO approval, so there is no switch that can turn it on.
 
     # 4. The band, with below and above reported separately.
     verdict = band_status(combined)
@@ -231,15 +341,9 @@ def evaluate_today(candidates, quotes_by_fixture=None, threshold=THRESHOLD,
         base.update({"state": STATE_NO_SELECTION, "reason": REASON_ODDS_ABOVE})
         return base
 
-    base.update({
-        "state": STATE_AVAILABLE,
-        "reason": REASON_QUALIFIED,
-        "legs": [
-            dict(leg, quoted_odds=float(quote.decimal_odds),
-                 bookmaker=quote.bookmaker, quoted_at=quote.quoted_at)
-            for leg, quote in zip(legs, quotes)
-        ],
-    })
+    # The prices that produced this verdict stay here. They are not attached to
+    # the legs: the public legs are MatchLab's selections, not a price feed.
+    base.update({"state": STATE_AVAILABLE, "reason": REASON_QUALIFIED})
     return base
 
 
@@ -252,7 +356,7 @@ def build_payload(history_path, date, candidates=None, quotes_by_fixture=None,
                                             verifier=verifier)
     payload = {
         "date": date,
-        "performance": performance(confirmed),
+        "performance": _public_performance(performance(confirmed)),
         "history": [serialise_record(r) for r in
                     sorted(confirmed, key=lambda r: r["date"])],
         "quarantined_records": withheld,
@@ -263,18 +367,18 @@ def build_payload(history_path, date, candidates=None, quotes_by_fixture=None,
         payload.update({"state": STATE_AVAILABLE,
                         "reason": REASON_PUBLISHED,
                         "today": serialise_record(record)})
-        return payload
+        return _project(payload, PUBLIC_PAYLOAD_FIELDS)
 
     if candidates_error is not None:
         payload.update({"state": STATE_UNAVAILABLE,
                         "reason": REASON_FIXTURES_UNAVAILABLE,
                         "detail": str(candidates_error),
                         "today": None})
-        return payload
+        return _project(payload, PUBLIC_PAYLOAD_FIELDS)
 
     payload.update(evaluate_today(
         candidates or [], quotes_by_fixture, threshold=threshold, verifier=verifier,
         max_legs=max_legs, min_legs=min_legs,
     ))
     payload["today"] = None
-    return payload
+    return _project(payload, PUBLIC_PAYLOAD_FIELDS)

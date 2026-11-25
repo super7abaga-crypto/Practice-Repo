@@ -178,16 +178,21 @@
   function bankerCard(record) {
     const legs = (record.legs || []).map(bankerLeg).join("");
     const status = String(record.status || "pending");
+    // The combined price is never published. Written provider clarification
+    // and a separate CEO approval are both required before that can change,
+    // so provider confirmation alone would not authorise it. A withheld price
+    // must read as withheld, never as 0.00.
+    const total = record.combined_odds != null
+      ? `<span class="banker-total-value">${Number(record.combined_odds).toFixed(2)}</span>
+          <span class="banker-total-label">combined odds</span>`
+      : `<span class="banker-total-label">combined price withheld pending provider clarification and separate CEO approval</span>`;
     return `<article class="banker-card">
       <header class="banker-card-head">
         <div>
           <p class="banker-kicker">Banker Of The Day · ${escapeHtml(record.date)}</p>
           <span class="banker-badge banker-badge-${escapeHtml(status)}">${escapeHtml(status)}</span>
         </div>
-        <div class="banker-total">
-          <span class="banker-total-value">${Number(record.combined_odds).toFixed(2)}</span>
-          <span class="banker-total-label">combined odds</span>
-        </div>
+        <div class="banker-total">${total}</div>
       </header>
       <ol class="banker-legs">${legs}</ol>
       <footer class="banker-card-foot">
