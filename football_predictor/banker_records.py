@@ -30,6 +30,12 @@ LOST = "lost"
 VOID = "void"
 LEG_STATUSES = (PENDING, WON, LOST, VOID)
 
+#: The only fields a settlement event may carry. A settlement event is
+#: caller-supplied data that is stored and later published, so its shape is
+#: fixed here rather than left open: an extra field is refused at the boundary,
+#: not quietly carried into history where a later serializer might publish it.
+SETTLEMENT_EVENT_FIELDS = ("at", "leg_statuses")
+
 
 class RecordError(ValueError):
     """A record is malformed or would break the audit trail."""
@@ -203,11 +209,21 @@ def append_settlement(history, date, event) -> dict:
     """Append a settlement event. Never mutates the original publication."""
     if not isinstance(event, dict):
         raise RecordError("settlement event must be an object")
+    unknown = set(event) - set(SETTLEMENT_EVENT_FIELDS)
+    if unknown:
+        # A price, a bookmaker name or a nested provider object arriving here
+        # would be stored and then published. Refuse it at the boundary.
+        raise RecordError(f"unknown settlement event fields: {sorted(unknown)}")
+    at = event.get("at")
+    if at is not None and not isinstance(at, str):
+        raise RecordError("settlement 'at' must be a string")
     statuses = event.get("leg_statuses")
     if not isinstance(statuses, dict) or not statuses:
         raise RecordError("settlement event needs leg_statuses")
     for fixture_id, status in statuses.items():
-        if status not in LEG_STATUSES:
+        if not isinstance(fixture_id, str):
+            raise RecordError(f"invalid fixture id: {fixture_id!r}")
+        if not isinstance(status, str) or status not in LEG_STATUSES:
             raise RecordError(f"invalid leg status: {status!r}")
     for record in history["records"]:
         if record.get("date") == date:
@@ -215,7 +231,10 @@ def append_settlement(history, date, event) -> dict:
             unknown = set(statuses) - known
             if unknown:
                 raise RecordError(f"settlement names unknown fixtures: {sorted(unknown)}")
-            record.setdefault("settlement_events", []).append(dict(event))
+            clean = {"leg_statuses": dict(statuses)}
+            if at is not None:
+                clean["at"] = at
+            record.setdefault("settlement_events", []).append(clean)
             return history
     raise RecordError(f"no publication for {date}")
 
@@ -224,7 +243,14 @@ def latest_statuses(record) -> dict:
     """Most recent known status for every leg."""
     statuses = {leg["fixture_id"]: PENDING for leg in record["legs"]}
     for event in record.get("settlement_events", []):
-        for fixture_id, status in event.get("leg_statuses", {}).items():
+        # History is data, and may have been hand-edited or corrupted. A
+        # malformed event is skipped rather than allowed to raise.
+        if not isinstance(event, dict):
+            continue
+        leg_statuses = event.get("leg_statuses")
+        if not isinstance(leg_statuses, dict):
+            continue
+        for fixture_id, status in leg_statuses.items():
             if fixture_id in statuses:
                 statuses[fixture_id] = status
     return statuses

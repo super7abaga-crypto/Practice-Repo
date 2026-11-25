@@ -270,3 +270,188 @@ def test_public_route_contains_no_restricted_field(client, empty_history,
     assert BOOK not in text
     assert str(PRICE) not in text
     assert body["today"]["combined_odds"] is None
+
+
+# ------------------------------------------- 8. settlement event allowlist
+
+def attested_record(prices=(1.50, 1.80)):
+    """A valid, attested two-leg record with no settlement yet."""
+    legs = []
+    for idx, price in enumerate(prices, start=1):
+        fid = str(idx)
+        quote = odds.parse_quote(price, BOOK, STAMP)
+        attest([{"fixture_id": fid, "selection": "home_win",
+                 "bookmaker": BOOK, "price": quote.decimal_odds,
+                 "quoted_at": STAMP}])
+        legs.append({
+            "fixture_id": fid, "home_team": f"Home{idx}",
+            "away_team": f"Away{idx}", "competition": "PL",
+            "kickoff_utc": "2026-11-25T15:00:00Z", "selection": "home_win",
+            "model_probability": 0.8, "quoted_odds": float(quote.decimal_odds),
+            "bookmaker": BOOK, "quoted_at": STAMP,
+        })
+    combined = 1.0
+    for leg in legs:
+        combined *= leg["quoted_odds"]
+    return {
+        "date": "2026-11-25", "published_at": "2026-11-25T09:05:00Z",
+        "legs": legs, "combined_odds": round(combined, 2),
+        "combined_model_probability": 0.64,
+        "odds_verified": True, "settlement_events": [],
+    }
+
+
+def test_legitimate_settlement_history_is_preserved(monkeypatch):
+    """Settlement still settles: status, history and performance are intact."""
+    monkeypatch.delenv(FLAG, raising=False)
+    history = rec.empty_history()
+    history["records"].append(attested_record())
+    rec.append_settlement(history, "2026-11-25",
+                          {"at": "2026-11-25T18:00:00Z",
+                           "leg_statuses": {"1": "won", "2": "won"}})
+    stored = history["records"][0]
+
+    assert rec.settlement_status(stored) == "won"
+    assert rec.performance([stored])["won"] == 1
+    out = svc.serialise_record(stored)
+    assert out["status"] == "won"
+    assert out["settlement_events"] == [
+        {"leg_statuses": {"1": "won", "2": "won"},
+         "at": "2026-11-25T18:00:00Z"}]
+
+
+def test_void_and_lost_settlements_still_work(monkeypatch):
+    monkeypatch.delenv(FLAG, raising=False)
+    for statuses, expected in ((({"1": "won", "2": "void"}), "void"),
+                               (({"1": "lost", "2": "won"}), "lost")):
+        history = rec.empty_history()
+        history["records"].append(attested_record())
+        rec.append_settlement(history, "2026-11-25",
+                              {"leg_statuses": statuses})
+        assert svc.serialise_record(history["records"][0])["status"] == expected
+
+
+@pytest.mark.parametrize("extra", [
+    {"quoted_odds": PRICE},
+    {"bookmaker": BOOK},
+    {"price": PRICE},
+    {"provider_response": {"bookmakers": [{"key": "leaky"}]}},
+    {"signature": "deadbeefcafe"},
+    {"key_id": "k1"},
+    {"nested": {"deep": {"price": PRICE}}},
+])
+def test_settlement_event_rejects_unknown_fields(extra):
+    """The write boundary refuses anything outside the event schema."""
+    history = rec.empty_history()
+    history["records"].append(attested_record())
+    with pytest.raises(rec.RecordError, match="unknown settlement event fields"):
+        rec.append_settlement(history, "2026-11-25",
+                              {"leg_statuses": {"1": "won"}, **extra})
+
+
+def test_settlement_event_rejects_invalid_status_and_unknown_fixture():
+    history = rec.empty_history()
+    history["records"].append(attested_record())
+    with pytest.raises(rec.RecordError, match="invalid leg status"):
+        rec.append_settlement(history, "2026-11-25",
+                              {"leg_statuses": {"1": "maybe"}})
+    with pytest.raises(rec.RecordError, match="unknown fixtures"):
+        rec.append_settlement(history, "2026-11-25",
+                              {"leg_statuses": {"999": "won"}})
+
+
+def test_malicious_stored_settlement_event_cannot_reach_the_public_api(
+        monkeypatch):
+    """Storage is untrusted on the way out, even if the write boundary was
+    bypassed by editing history by hand."""
+    monkeypatch.delenv(FLAG, raising=False)
+    record = attested_record()
+    record["settlement_events"] = [{
+        "at": "2026-11-25T18:00:00Z",
+        "leg_statuses": {"1": "won", "2": "lost"},
+        "quoted_odds": PRICE, "bookmaker": BOOK,
+        "provider_response": {"bookmakers": [{"key": "leaky"}]},
+        "signature": "deadbeefcafe", "key_id": "k1",
+        "nested": {"deep": {"price": PRICE, "bookmaker": BOOK}},
+    }]
+    out = svc.serialise_record(record)
+    text = _text(out)
+
+    assert BOOK not in text
+    assert str(PRICE) not in text
+    assert "deadbeefcafe" not in text
+    assert set(_keys(out)) & set(svc.RESTRICTED_FIELDS) == set()
+    # the legitimate part of the event survives untouched
+    assert out["settlement_events"] == [
+        {"leg_statuses": {"1": "won", "2": "lost"},
+         "at": "2026-11-25T18:00:00Z"}]
+    assert out["status"] == "lost"
+
+
+def test_nested_data_cannot_bypass_the_allowlist(monkeypatch):
+    monkeypatch.delenv(FLAG, raising=False)
+    record = attested_record()
+    record["settlement_events"] = [
+        {"leg_statuses": {"1": {"status": "won", "price": PRICE}}},
+        {"leg_statuses": "not-a-mapping"},
+        {"leg_statuses": {"2": "won"}, "extra": {"a": 1}},
+        "not-an-object",
+    ]
+    out = svc.serialise_record(record)
+    text = _text(out)
+
+    assert str(PRICE) not in text
+    assert "extra" not in text
+    assert out["settlement_events"] == [{"leg_statuses": {"2": "won"}}]
+
+
+def test_corrupt_settlement_history_does_not_break_the_endpoint(
+        client, empty_history, monkeypatch):
+    """Corrupt history is skipped, never raised into the request path."""
+    monkeypatch.delenv(FLAG, raising=False)
+    record = attested_record()
+    record["settlement_events"] = ["junk", {"leg_statuses": None},
+                                   {"leg_statuses": ["x"]}, 42]
+    history = rec.empty_history()
+    history["records"].append(record)
+    empty_history.write_text(json.dumps(history))
+
+    response = client.get("/api/banker")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["state"] == "available"
+    assert body["today"]["settlement_events"] == []
+    assert body["today"]["status"] == "pending"
+
+
+def test_public_route_withholds_restricted_data_inside_settlement_events(
+        client, empty_history, monkeypatch):
+    """End to end: a stored record with a malicious settlement event."""
+    monkeypatch.delenv(FLAG, raising=False)
+    record = attested_record()
+    record["settlement_events"] = [{
+        "at": "2026-11-25T18:00:00Z",
+        "leg_statuses": {"1": "won", "2": "won", "999": "won"},
+        "quoted_odds": PRICE, "bookmaker": BOOK,
+        "provider_response": {"bookmakers": [{"key": "leaky"}]},
+        "signature": "deadbeefcafe", "key_id": "k1",
+        "nested": {"a": {"b": {"price": PRICE}}},
+    }]
+    history = rec.empty_history()
+    history["records"].append(record)
+    empty_history.write_text(json.dumps(history))
+
+    body = client.get("/api/banker").json()
+    text = json.dumps(body)
+
+    assert body["state"] == "available"
+    assert set(_keys(body)) & set(svc.RESTRICTED_FIELDS) == set()
+    assert BOOK not in text
+    assert str(PRICE) not in text
+    assert "deadbeefcafe" not in text
+    assert "bookmakers" not in text
+
+    event = body["today"]["settlement_events"][0]
+    assert set(event) <= {"at", "leg_statuses"}
+    assert event["leg_statuses"] == {"1": "won", "2": "won"}   # 999 dropped
+    assert body["today"]["status"] == "won"

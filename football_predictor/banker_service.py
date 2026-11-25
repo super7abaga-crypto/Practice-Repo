@@ -24,6 +24,7 @@ from banker_odds import (
     combined_odds,
 )
 from banker_records import (
+    LEG_STATUSES,
     load_history,
     performance,
     revalidate_stored_record,
@@ -69,6 +70,11 @@ PUBLIC_RECORD_FIELDS = frozenset({
     "combined_odds", "independence_estimate", "settlement_events",
 })
 
+#: A settlement event is stored, caller-supplied data that is later published,
+#: so it gets its own schema rather than riding on the record's. Only a
+#: timestamp and a mapping of known fixtures to permitted statuses may appear.
+PUBLIC_SETTLEMENT_EVENT_FIELDS = frozenset({"at", "leg_statuses"})
+
 PUBLIC_PERFORMANCE_FIELDS = frozenset({
     "total_published", "won", "lost", "void", "pending", "settled",
     "win_rate", "odds_min", "odds_max",
@@ -104,6 +110,45 @@ _TRUTHY = frozenset({"1", "true", "yes", "on"})
 def combined_odds_publishable() -> bool:
     """Whether the combined price may be published. Default: no."""
     return os.environ.get(COMBINED_ODDS_FLAG, "").strip().lower() in _TRUTHY
+
+
+SETTLEMENT_STATUSES = frozenset(LEG_STATUSES)
+
+
+def _public_settlement_events(events, known_fixtures) -> list:
+    """Settlement history, rebuilt from validated scalars only.
+
+    Events arrive from storage, which may have been hand-edited, so they are
+    untrusted on the way out. An event contributes at most a string timestamp
+    and a mapping of known fixture ids to permitted statuses; every other field,
+    and anything nested, is dropped. Because the output is rebuilt rather than
+    filtered, no depth of nesting can carry a price, a bookmaker name or a
+    provider object to the client.
+    """
+    clean = []
+    for event in events or []:
+        if not isinstance(event, dict):
+            continue
+        leg_statuses = event.get("leg_statuses")
+        if not isinstance(leg_statuses, dict):
+            continue
+        allowed = {}
+        for fixture_id, status in leg_statuses.items():
+            if not isinstance(fixture_id, str) or not isinstance(status, str):
+                continue
+            if fixture_id not in known_fixtures:
+                continue
+            if status not in SETTLEMENT_STATUSES:
+                continue
+            allowed[fixture_id] = status
+        if not allowed:
+            continue
+        view = {"leg_statuses": allowed}
+        at = event.get("at")
+        if isinstance(at, str):
+            view["at"] = at
+        clean.append(_project(view, PUBLIC_SETTLEMENT_EVENT_FIELDS))
+    return clean
 
 
 def _public_performance(perf) -> dict:
@@ -192,7 +237,10 @@ def serialise_record(record) -> dict:
         "combined_odds": (record["combined_odds"]
                           if combined_odds_publishable() else None),
         "independence_estimate": independence_estimate_from_record(record),
-        "settlement_events": record.get("settlement_events", []),
+        "settlement_events": _public_settlement_events(
+            record.get("settlement_events", []),
+            {leg["fixture_id"] for leg in record["legs"]},
+        ),
     }
     return _project(view, PUBLIC_RECORD_FIELDS)
 
