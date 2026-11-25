@@ -3,15 +3,22 @@
 A single place to trace what was decided, what was corrected, what failed, and
 what is still open. Newest information at the bottom of each section.
 
+This document records **current state**. The narrative of how each defect was
+found and fixed lives in `docs/audit-2026-11-25/PROJECT-HISTORY.md`; the
+per-change evidence lives in `docs/audit-2026-11-25/IMPLEMENTATION-REGISTER.md`.
+
 ## Branch and PR
 
 | Item | Value |
 |---|---|
-| Branch | `feature/banker-of-the-day` |
-| PR | #6, **merged** into `main` as `54a8ec4`, **not deployed** |
-| Base | `main` at `319938dade6e92777e6f1de333b0fe696da4f4b8` |
+| `main` | `d9a0d42fe953ea6e0f7f673e8bddb1c9c71db4de` |
+| PR #6 | `feature/banker-of-the-day`, **merged** as `54a8ec4` |
+| PR #7 | `docs/banker-merge-record`, **merged** as `51eb9c7` |
+| PR #8 | `security/banker-public-allowlist`, **merged** as `d9a0d42` |
+| PR #5 | `feature/ratings-rebuild`, **open and unmerged** at `2e8fba7` |
 | Accepted Phase C1 head | `387014f228baf5495336be226b1253cbef9bac31` |
 | History | Append-only. No rebase, squash, amend or rewrite. |
+| Deployment | **Not deployed.** Production runs `319938d`. |
 
 ## Commit trail
 
@@ -29,29 +36,104 @@ what is still open. Newest information at the bottom of each section.
 | `dd9a342` | Stale "no CI" claim replaced with verified CI state |
 | `e6d3ea6` | CI bullet moved to an "Automated testing and CI" section |
 | `54a8ec4` | Merge commit: PR #6 into `main` |
+| `572c851` | PR #7: merge record written into this document |
+| `51eb9c7` | Merge commit: PR #7 into `main` |
+| `b60db86` | Public response allowlist and restricted-field guard |
+| `d8b4948` | Settlement-event schema at write and read boundaries |
+| `477567c` | Combined odds permanently withheld; publication flag deleted |
+| `1f5ffe8` | Wording corrected in the serializer docstring and the UI |
+| `d9a0d42` | Merge commit: PR #8 into `main` |
 
 ## Merge record
 
-- **PR #6 merged into `main`** on 25 November 2026 (2026-11-25T20:57:42Z UTC).
-- **Merge commit:** `54a8ec47e4fafbf9649bdf43035ab3b87073f513`. Parents are
-  `319938d` (previous `main`) and `e6d3ea6` (the merged PR head).
-- **CI verification:** both workflows on the merged head `e6d3ea6` completed
-  successfully - runs `45699506784` (pull_request) and `45699498039` (push) -
-  with 189 tests passing and one third-party Starlette/httpx deprecation
-  warning. These are GitHub-executed results on the merged head, not local runs.
-- **Scope merged:** 27 files, +3623 / -2. Five banker modules
-  (`banker_odds.py`, `banker_records.py`, `banker_selection.py`,
-  `banker_service.py`, `banker_verification.py`), an additive `serve.py`
-  adapter (+68 / -0), six design and provenance documents, ten files under
-  `tests/` (nine new, plus a requirements-guard addition in `test_web.py`), the
-  CI workflow, and frontend additions (`app.js`, `index.html`, `styles.css`).
-  `elo.py`, `storage.py`, `live_data.py`, `main.py` and
-  `data/ratings_snapshot.json` are unchanged by the merge.
-- **Merging does not activate live odds integration.** The provider stays
-  disconnected, `quotes_by_fixture` stays empty, and no account, key or
-  credential exists.
-- **Merging does not authorise deployment.** Production still runs `319938d`,
-  which predates the Banker work, so `/api/banker` is not served in production.
+**PR #6** merged 2026-11-25T20:57:42Z as `54a8ec47e4fafbf9649bdf43035ab3b87073f513`.
+Parents `319938d` (previous `main`) and `e6d3ea6` (the merged head). 27 files,
++3623 / -2. CI runs `45699506784` (pull_request) and `45699498039` (push) green
+on `e6d3ea6` with 189 tests passing.
+
+**PR #7** merged 2026-11-25T21:02:50Z as
+`51eb9c73d77b4ba29589ca7b149a3acea74db32f`. Parents `54a8ec4` and `572c851`.
+One file, `docs/banker-status.md`, +51 / -3. CI run `45700210705` green on
+`572c851` with 189 tests passing.
+
+**PR #8** merged 2026-11-25T21:38:02Z as
+`d9a0d42fe953ea6e0f7f673e8bddb1c9c71db4de`. Parents `51eb9c7` and `1f5ffe8`.
+Five files, +678 / -47:
+
+| File | Change |
+|---|---|
+| `banker_records.py` | +29 / -3 |
+| `banker_service.py` | +140 / -36 |
+| `tests/test_banker_api.py` | +8 / -4 |
+| `tests/test_banker_public_allowlist.py` | +492 / -0 (new) |
+| `web/app.js` | +9 / -4 |
+
+CI run `45705725782` green on `1f5ffe8` (232 tests) before merge, and run
+`45706132285` green on the merge commit `d9a0d42` (232 tests) after.
+
+All three are normal merge commits. The expected-head SHA guard was used for
+PR #7 and PR #8. `387014f` remains an ancestor of `main`.
+
+## Automated testing and CI
+
+- **232 tests** across 11 files, all passing, on `d9a0d42`.
+- CI is configured in `.github/workflows/ci.yml`: full suite, Python 3.11,
+  read-only `contents` permission. It triggers on pull requests targeting `main`
+  and on pushes to `main` and `feature/banker-of-the-day`. A push to any other
+  branch does not run it, but a pull request from that branch into `main` does.
+- Verified GitHub-executed results on the current head: run `45706132285` (push,
+  `d9a0d42`) success with 232 passed; run `45705725782` (pull_request,
+  `1f5ffe8`) success with 232 passed.
+- The suite grew 189 → 232 with PR #8: 43 tests in
+  `test_banker_public_allowlist.py`, and one inverted test in `test_banker_api.py`
+  that now asserts the absence of a price rather than its presence.
+- The 232 figure is a GitHub-executed result on `d9a0d42`, not a local claim.
+
+## Merged versus deployed
+
+These are different things and must not be conflated.
+
+| Exists in `main` | Served in production |
+|---|---|
+| Banker modules (`banker_odds`, `banker_records`, `banker_selection`, `banker_service`, `banker_verification`) | **No** |
+| `GET /api/banker` via the additive `serve.py` adapter | **No** - production returns 404 |
+| Public API allowlist and settlement-event protections | **No** |
+| Banker card in `web/app.js` | **No** |
+| 232 tests and the CI workflow | CI only (GitHub), not the runtime |
+| Seven design, provenance and contract documents | Repo only |
+
+Production runs `319938d`, which predates all Banker work. Render has
+`autoDeploy: no`, so nothing ships without an explicit deploy. Deployment is
+**not authorised**.
+
+## Provider, storage, scheduling and licensing restrictions
+
+**Provider.** The Odds API is disconnected. No account, key, credential or
+subscription exists. `quotes_by_fixture` is empty, so every publication is
+blocked and no price enters the system.
+
+**Provider permissions.** Commercial website display, derived calculations via
+the public API (subject to the API not becoming an alternative odds source) and
+daily accumulator publication are approved in writing. Individual raw
+bookmaker-price disclosure remains an unconfirmed boundary requiring written
+clarification; it is **not** a prohibition. Combined accumulator odds are
+withheld and require written clarification **and** separate CEO approval.
+
+**Football-data.org.** Permission request remains unanswered. Silence is not
+permission. Attribution wording stays prospective until it is live in production.
+
+**Storage.** No database exists. Attestation is process memory only, so trust does
+not survive a restart and pre-restart history is withheld and counted in
+`quarantined_records`. Durable storage would need a paid managed Postgres
+(~$6-7/month); the free tier expires 30 days after creation.
+
+**Scheduling.** No scheduler and no scheduled job exists. The designed sweep
+(06:17 and 09:17 UTC, 180s timeout, at most two attempts, missed days recorded as
+`no_sweep` and never backfilled) is a design, not an implementation.
+
+**Quota.** Free plan is 500 credits/month; the design budgets 12 credits/day with a
+40-credit reserve, reading `x-requests-remaining` and stopping on
+`OUT_OF_USAGE_CREDITS`.
 
 ## Decisions
 
@@ -68,50 +150,29 @@ what is still open. Newest information at the bottom of each section.
   is applied. A supplied total cannot vouch for itself.
 - **Restart policy:** trust does not outlive the evidence for it. Pre-restart
   history is withheld.
-- **Provider:** The Odds API gave written approval on 25 Nov 2026 for this use.
-  The provider remains **disconnected**; no account, key or spend exists.
+- **Public responses** are built from allowlists, with a restricted set applied
+  last that wins over any allowlist. See `docs/banker-public-api-contract.md` §2.
+- **Combined odds are never published.** There is no flag or environment variable
+  that enables publication. Publication requires written provider clarification
+  and separate CEO approval.
 - **Three permissions, not one:** website odds display, derived-data distribution
   through the public API, and raw-price disclosure through the public API are
-  distinct. The first two are approved in writing. The third is open: public API
-  disclosure of individual bookmaker prices has not been explicitly confirmed by
-  the provider, and written clarification is required before implementation. This
-  is an unconfirmed boundary, not a provider prohibition.
-
-## Automated testing and CI
-
-- **GitHub Actions CI is configured** in `.github/workflows/ci.yml`. The workflow
-  runs the complete test suite on pull requests targeting `main` and pushes to
-  `main` and `feature/banker-of-the-day`. At the reviewed commit `a43b6f9`, both
-  workflow runs completed successfully, with 189 tests passing and one third-party
-  Starlette/httpx deprecation warning. These results are verified on that commit;
-  future commits require their own successful CI runs.
-
-## Failures and limitations encountered
-
-- **GitHub returned HTTP 500** once when opening PR #6. Verified no PR was
-  created before retrying, to avoid a duplicate.
-- **Football-data.org odds are stubs** on all 7,614 cached fixtures. Zero real
-  prices in the dataset.
-- **Free plan has no historical odds** (`HISTORICAL_UNAVAILABLE_ON_FREE_USAGE_PLAN`),
-  so the 2.00-5.00 band cannot be validated retroactively. The 53 three-leg
-  backtest accumulators still have no real prices.
-- **Attestation durability is unsolved.** The registry is process memory. History
-  is withheld after restart. Phase C2 must add durable attestation.
-- **The 10-requests-per-minute figure** in the cross-competition design was an
-  assumption about football-data.org and remains unverified. The Odds API's
-  documented limits are separate (500 credits/month, 30 calls/second).
+  distinct. The first two are approved in writing. The third is open.
 
 ## Open items requiring CEO approval
 
 1. Create the provider account and obtain a key.
 2. Place the key in the Render environment.
 3. Implement `banker_provider.py` against `docs/banker-phase-c2-integration.md`.
-4. Deploy anything, anywhere.
+4. Deploy anything, anywhere, including the merged Banker foundation.
 5. Any decision on football-data.org, whose permission request is unanswered.
+6. Publish combined accumulator odds (needs written clarification first).
+7. Create a database or a scheduled job, or incur any paid resource.
+8. Merge PR #5.
 
 ## Outstanding Phase C2 prerequisites
 
-The merge does not satisfy any of these; each remains open.
+Each remains open; the PR #8 merge satisfies none of them.
 
 1. A **trusted server-side provider integration** that fetches prices itself,
    holds the key in the deployment environment, and records bookmaker, market,
@@ -119,13 +180,10 @@ The merge does not satisfy any of these; each remains open.
 2. A **stronger provenance mechanism** than the in-process registry: signed
    provider responses, or server-side re-verification of every leg at
    publication time.
-3. **Attestation that survives a restart and a multi-worker deployment.** The
-   registry is process memory, so history is withheld after a restart.
+3. **Attestation that survives a restart and a multi-worker deployment.**
 4. **Written clarification of the raw bookmaker-price disclosure boundary**
-   before any individual price is published through the public API. This is an
-   unconfirmed boundary, not a provider prohibition.
-5. **A decision on football-data.org**, whose permission request remains
-   unanswered.
+   before any individual price is published.
+5. **A decision on football-data.org.**
 6. **Explicit CEO authorisation to deploy.**
 
 ## Evidence
@@ -135,4 +193,10 @@ The merge does not satisfy any of these; each remains open.
   boundaries.
 - `docs/banker-phase-c2-integration.md` - the integration design, quota budget
   and activation checklist.
+- `docs/banker-public-api-contract.md` - the public contract as implemented, and
+  the price-display blocker.
 - `docs/banker-cross-competition.md` - six-competition aggregation design.
+- `docs/audit-2026-11-25/PROJECT-HISTORY.md` - how each defect was found and fixed.
+- `docs/audit-2026-11-25/IMPLEMENTATION-REGISTER.md` - every change and its proof.
+- `docs/audit-2026-11-25/RISK-AND-DECISIONS-REGISTER.md` - risks and open decisions.
+- `docs/audit-2026-11-25/EXECUTIVE-REPORT.md` - summary and recommendation.
