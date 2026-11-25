@@ -33,6 +33,32 @@ provider adapter exists.
 therefore fails the attestation gate and the API reports `no_verified_odds`
 rather than inventing a price or an odds band.
 
+## Restart policy (fail closed)
+
+A persisted record is **data, not evidence**. Before a stored record may be
+served as published it must clear the same gates a fresh publication clears,
+including re-attestation of every leg (`banker_records.revalidate_stored_record`,
+applied by `banker_service.partition_history`).
+
+The registry is process memory, so a restart empties it. The policy for that
+case is explicit:
+
+- a record whose provenance cannot be re-established is **withheld**, never
+  shown as published;
+- withheld records are **counted** in `quarantined_records`, so the withholding
+  is visible rather than silent;
+- `performance` is computed over confirmed records only;
+- a corrupt or unparseable history file is withheld, not trusted and not fatal.
+
+The consequence is deliberate and worth stating plainly: **after a restart,
+pre-restart history is withheld.** That is the honest position while attestation
+is in-memory. Trust must not outlive the evidence for it. Durable attestation is
+a Phase C2 requirement, not a Phase C1 gap to paper over.
+
+Covered by tests: `test_genuine_record_loses_trust_after_a_restart`,
+`test_persisted_history_is_withheld_not_served_after_a_restart`,
+`test_restart_does_not_crash_on_a_corrupt_history_file`.
+
 ## Test isolation
 
 The production module contains no test hook, no environment flag and no debug
@@ -51,4 +77,7 @@ production process has no effect: there is no code that reads it.
 3. Attestation that survives a restart and a multi-worker deployment, which
    process memory cannot provide.
 4. Written provider clarification of the outstanding licensing questions before
-   any real price is displayed.
+   any real price is displayed. **Partly satisfied:** The Odds API gave written
+   approval on 25 November 2026 (`docs/banker-provider-approval.md`). This does
+   **not** cover football-data.org, whose request is still unanswered, and it
+   does not authorise connecting the provider or creating a key.

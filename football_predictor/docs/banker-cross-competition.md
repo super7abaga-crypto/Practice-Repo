@@ -55,6 +55,13 @@ browser ──1──▶ GET /api/banker
   > the pacing below adjusted to it. Six calls per refresh is only safe if the
   > confirmed limit is at least 6 per minute with headroom for the rest of the
   > app.
+  >
+  > Note: this assumption concerns **football-data.org**, whose free-tier
+  > limit remains unconfirmed and whose permission request is unanswered. It is
+  > a different provider from The Odds API, whose documented limits (500
+  > credits/month on the free plan, 30 calls/second) are covered in
+  > `docs/banker-phase-c2-integration.md` and must not be conflated with this
+  > figure.
 - Requests are paced by a small fixed delay, reusing the existing retry/backoff
   shape already used by the ratings builder (sleep on 429).
 - Results are cached in-process, keyed by `(date, competition)`, with a 10-minute

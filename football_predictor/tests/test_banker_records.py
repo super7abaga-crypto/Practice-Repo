@@ -386,3 +386,63 @@ def test_revalidation_fails_closed_on_junk():
     for junk in (None, [], "not a record", 42):
         ok, _reason = rec.revalidate_stored_record(junk)
         assert ok is False
+
+
+# --------------------------------------------------------------------------
+# Restart policy: trust must not outlive the evidence for it.
+# --------------------------------------------------------------------------
+
+def _simulate_restart():
+    """A fresh process: the attestation registry is empty again."""
+    import banker_verification
+    banker_verification.PRODUCTION_REGISTRY = banker_verification.AttestationRegistry()
+
+
+def test_genuine_record_loses_trust_after_a_restart():
+    """Fail closed across restarts: the registry does not survive, so trust does not.
+
+    A record that was genuinely attested is still on disk, but after a restart
+    nothing can re-establish that provenance, so it must stop being servable.
+    """
+    published = record()
+    assert rec.revalidate_stored_record(published)[0] is True
+
+    _simulate_restart()
+
+    ok, reason = rec.revalidate_stored_record(published)
+    assert ok is False
+    assert "attestation" in reason
+
+
+def test_persisted_history_is_withheld_not_served_after_a_restart(tmp_path):
+    """The service must not serve pre-restart history as available."""
+    import banker_service as svc
+
+    history = rec.empty_history()
+    rec.append_publication(history, record(date="2026-11-25"))
+    path = tmp_path / "banker_history.json"
+    rec.save_history(path, history)
+
+    before = svc.build_payload(path, "2026-11-25")
+    assert before["state"] == "available"
+    assert before["quarantined_records"] == 0
+
+    _simulate_restart()
+
+    after = svc.build_payload(path, "2026-11-25")
+    assert after["state"] != "available"
+    assert after["today"] is None
+    assert after["history"] == []
+    assert after["quarantined_records"] == 1
+    assert after["performance"]["total_published"] == 0
+
+
+def test_restart_does_not_crash_on_a_corrupt_history_file(tmp_path):
+    """A damaged history file is withheld, not fatal and not trusted."""
+    import banker_service as svc
+
+    path = tmp_path / "banker_history.json"
+    path.write_text('{"records": [{"date": "2026-11-25"}]}')
+    payload = svc.build_payload(path, "2026-11-25")
+    assert payload["state"] != "available"
+    assert payload["quarantined_records"] == 1
