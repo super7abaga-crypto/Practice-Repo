@@ -1,12 +1,14 @@
 # Banker Of The Day - public API contract and the price-display blocker
 
-**Status: the public API currently returns a raw quoted bookmaker price, and that
-is not yet authorised. This is an open blocker, not a settled design.**
+**Status: public API disclosure of individual bookmaker prices has not been
+explicitly confirmed by the provider. Written clarification is required before
+implementation. This is an open question, not a provider prohibition, and it is
+not a settled design.**
 
 Related: `docs/banker-provider-approval.md` (what the provider actually approved),
 `docs/banker-phase-c2-integration.md` (the integration design).
 
-## 1. The two permissions are not the same permission
+## 1. Three permissions, not one
 
 The provider approved, in writing:
 
@@ -16,10 +18,18 @@ The provider approved, in writing:
   odds data;
 - **publication of daily accumulators** selected from odds.
 
-It did not say that a bookmaker's quoted price may be served as structured data
-from our public JSON API. An earlier draft of our documentation treated that as
-"permitted publication metadata". That was our reading, not their statement, and
-it has been withdrawn.
+It did not explicitly settle whether an individual bookmaker price may be exposed
+as a structured field through our public JSON API.
+
+> Public API disclosure of individual bookmaker prices has not been explicitly
+> confirmed by the provider. Written clarification is required before
+> implementation.
+
+That is an unconfirmed boundary, **not** a provider prohibition. An earlier draft
+of our documentation treated the selected price as "permitted publication
+metadata"; that was our reading, not their statement, and it has been withdrawn.
+The three permissions - website display, derived API data, raw-price API
+disclosure - must not be treated as interchangeable.
 
 ## 2. Current public contract
 
@@ -36,12 +46,17 @@ Each entry in `legs` (and each published leg inside `today`/`history`) carries:
 | `home_team`, `away_team`, `competition`, `kickoff_utc` | fixture data | football-data.org, already public on the site |
 | `selection`, `market` | **derived** | MatchLab's pick |
 | `model_probability` | **derived** | Elo model output |
-| `quoted_odds` | **raw provider price** | the item in question |
-| `bookmaker` | **raw provider attribution** | the item in question |
-| `quoted_at` | **raw provider timestamp** | the item in question |
-| `combined_odds` | **raw, derived by multiplication** | product of the above |
+| `quoted_odds` | **raw bookmaker quote** | within disclosure review |
+| `bookmaker` | **bookmaker/source attribution metadata** | within disclosure review |
+| `quoted_at` | **quote timestamp metadata** | within disclosure review |
+| `combined_odds` | **calculated product derived from individual bookmaker quotes** | price-derived, not a raw provider quote; within disclosure review |
 
-So the contract currently exposes four price-bearing fields.
+`combined_odds` is price-derived rather than a raw provider quote, because we
+compute it by multiplying the individual quoted prices. It nevertheless depends
+on those quotes, so it stays inside the disclosure review.
+
+All four fields remain within the disclosure review until the provider clarifies
+the permitted boundary.
 
 ## 3. Why this cannot be split by wording alone
 
@@ -116,12 +131,20 @@ up, and the live contract is unchanged.
 
 Enforced today by `tests/test_banker_leakage.py`.
 
-## 7. Blocker
+None of the above is a statement that the provider has forbidden disclosure of an
+individual selected price. That specific question is open, and is recorded above
+as awaiting written clarification.
 
-**Publishing a raw quoted price through `/api/banker` is blocked pending explicit
-provider clarification.** It is not a documentation defect and it cannot be
-resolved by rewording: the public client renders the price from the same JSON a
-third party can call.
+## 7. Open question, and why implementation waits
+
+> Public API disclosure of individual bookmaker prices has not been explicitly
+> confirmed by the provider. Written clarification is required before
+> implementation.
+
+We are holding implementation on our own caution, **not** because the provider
+prohibited it. It is also not a documentation defect, and it cannot be resolved
+by rewording: the public client renders the price from the same JSON a third
+party can call.
 
 Until resolved: the provider stays disconnected, so no price exists to leak, and
 the live payload carries `quoted_odds: null` with `price unavailable`. The

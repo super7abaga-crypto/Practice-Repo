@@ -32,14 +32,22 @@ This distinction is the heart of point 2 and governs every public response.
 **Approved for display on the website:** odds themselves, including commercial
 display, at parity with paid plans.
 
-**Awaiting explicit clarification:** publication of a raw quoted bookmaker price
-through the public `/api/banker` JSON. Website display and public API
-distribution are *not* interchangeable permissions, and this document previously
-treated them as if they were. The provider approved commercial display on the
-site, and separately approved public API distribution for MatchLab-derived
-probabilities and calculations subject to the "not an alternative odds source"
-restriction. A structured, machine-readable price feed sits closer to the second
-permission than the first. See `docs/banker-public-api-contract.md`.
+**Awaiting written clarification:** public API disclosure of individual
+bookmaker prices.
+
+> Public API disclosure of individual bookmaker prices has not been explicitly
+> confirmed by the provider. Written clarification is required before
+> implementation.
+
+**This is not a provider prohibition.** The provider approved commercial display
+of odds on our website, distribution of MatchLab's own derived probabilities and
+calculations through the public API subject to the no-alternative-odds-source
+restriction, and publication of daily accumulators using odds. It did not
+explicitly settle whether an individual bookmaker price may be exposed as a
+structured field through our public JSON API. Website display, derived API data
+and raw-price API disclosure are three distinct permissions; an earlier version
+of this document treated the first two as covering the third. See
+`docs/banker-public-api-contract.md`.
 
 **Must not be exposed publicly (raw, theirs):**
 - the provider's response payload or any `bookmakers` array;
@@ -48,7 +56,11 @@ permission than the first. See `docs/banker-public-api-contract.md`.
 - any endpoint that lets a caller query our service for arbitrary odds. That is
   precisely the "alternative source of the odds data" the approval excludes.
 
-These prohibitions hold regardless of how the price-display question is resolved.
+These prohibitions hold regardless of how the price-disclosure question is
+resolved. They rest on the approval's explicit no-alternative-odds-source
+restriction and its exclusion of raw redistribution. They are **not** a claim
+that the provider has forbidden disclosure of an individual selected price: that
+question is open and is recorded above as awaiting written clarification.
 
 ## The price-display question, stated honestly
 

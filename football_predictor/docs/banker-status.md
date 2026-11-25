@@ -40,6 +40,12 @@ what is still open. Newest information at the bottom of each section.
   history is withheld.
 - **Provider:** The Odds API gave written approval on 25 Nov 2026 for this use.
   The provider remains **disconnected**; no account, key or spend exists.
+- **Three permissions, not one:** website odds display, derived-data distribution
+  through the public API, and raw-price disclosure through the public API are
+  distinct. The first two are approved in writing. The third is open: public API
+  disclosure of individual bookmaker prices has not been explicitly confirmed by
+  the provider, and written clarification is required before implementation. This
+  is an unconfirmed boundary, not a provider prohibition.
 
 ## Failures and limitations encountered
 

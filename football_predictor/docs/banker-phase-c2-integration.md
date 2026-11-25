@@ -70,11 +70,12 @@ provider structure. Specifically:
 - no `bookmakers` array, no `sport_key`, no provider response passthrough;
 - no endpoint that serves arbitrary odds on request;
 - derived model probabilities and MatchLab explanations as today;
-- **no raw quoted bookmaker price through `/api/banker` until the provider
-  clarifies it.** This is unresolved: website display is approved in writing,
-  public API distribution is approved for derived data only, and the current
-  public client renders the price from that same JSON endpoint. Treated as a
-  blocker, with options and a drafted question in
+- **Public API disclosure of individual bookmaker prices has not been explicitly
+  confirmed by the provider. Written clarification is required before
+  implementation.** This is an open question, not a provider prohibition:
+  website display is approved in writing, and public API distribution is approved
+  for MatchLab-derived data, but the current public client renders the price from
+  that same JSON endpoint. Options and a drafted, unsent question are in
   `docs/banker-public-api-contract.md`. Do not resolve it by assumption.
 
 Enforced by `tests/test_banker_leakage.py`, which pins the top-level key
