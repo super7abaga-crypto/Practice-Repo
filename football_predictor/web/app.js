@@ -7,7 +7,7 @@
 (() => {
   "use strict";
 
-  const VIEWS = ["dashboard", "predict", "ratings", "fixtures", "how"];
+  const VIEWS = ["dashboard", "banker", "predict", "ratings", "fixtures", "how"];
 
   const state = {
     health: null,
@@ -16,6 +16,8 @@
     ratingsQuery: "",
     ratingsSort: "rating-desc",
     fixturesLoaded: false,
+    banker: null,
+    bankerLoaded: false,
   };
 
   /* ---------------------------------------------------------------------
@@ -114,6 +116,143 @@
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
 
     if (view === "ratings" && !state.ratingsLoaded) loadRatings();
+    if (view === "banker" && !state.bankerLoaded) loadBanker();
+  }
+
+  /* ---------------------------------------------------------------------
+     banker of the day
+     --------------------------------------------------------------------- */
+
+  const BANKER_REASONS = {
+    no_candidates: "No fixtures were available to evaluate for this day.",
+    below_threshold: "No fixture reached the 0.70 model threshold.",
+    insufficient_legs: "Not enough qualifying selections to build an accumulator.",
+    odds_out_of_band: "The combined quoted odds fell outside the 2.00–5.00 band.",
+    no_verified_odds_source:
+      "No verified bookmaker prices are available, so no accumulator can be qualified. MatchLab will not estimate a price to fill the gap.",
+    fixtures_unavailable: "Fixture data could not be loaded, so nothing could be evaluated.",
+    published: "Published and frozen at the moment shown below.",
+  };
+
+  const SELECTION_LABELS = { home_win: "Home win", draw: "Draw", away_win: "Away win" };
+
+  function bankerReason(code) {
+    return BANKER_REASONS[code] || "No qualifying accumulator today.";
+  }
+
+  function bankerState(kind, title, body) {
+    const icon = kind === "unavailable" ? ICON.pitch : ICON.pitch;
+    return `<div class="banker-state banker-state-${kind}">
+      <div class="banker-state-icon">${icon}</div>
+      <p class="banker-state-title">${escapeHtml(title)}</p>
+      <p class="banker-state-body">${escapeHtml(body)}</p>
+    </div>`;
+  }
+
+  function bankerLeg(leg) {
+    // Quoted odds are rendered only when the server marked the record
+    // verified. A missing price shows as absent, never as a placeholder.
+    const price = leg.quoted_odds != null && leg.quoted_odds > 0
+      ? `<span class="banker-price">${Number(leg.quoted_odds).toFixed(2)}</span>
+         <span class="banker-price-src">${escapeHtml(leg.bookmaker || "")}${leg.quoted_at ? " · " + escapeHtml(leg.quoted_at) : ""}</span>`
+      : `<span class="banker-price-missing">price unavailable</span>`;
+    return `<li class="banker-leg">
+      <div class="banker-leg-main">
+        <p class="banker-leg-match">${escapeHtml(leg.home_team)} v ${escapeHtml(leg.away_team)}</p>
+        <p class="banker-leg-meta">${escapeHtml(leg.competition || "")}${leg.kickoff_utc ? " · " + escapeHtml(new Date(leg.kickoff_utc).toLocaleString()) : ""}</p>
+      </div>
+      <div class="banker-leg-side">
+        <p class="banker-leg-pick">${escapeHtml(SELECTION_LABELS[leg.selection] || leg.selection)}</p>
+        <p class="banker-leg-prob">model ${pct(leg.model_probability)}</p>
+      </div>
+      <div class="banker-leg-price">${price}</div>
+    </li>`;
+  }
+
+  function bankerCard(record) {
+    const legs = (record.legs || []).map(bankerLeg).join("");
+    const status = String(record.status || "pending");
+    return `<article class="banker-card">
+      <header class="banker-card-head">
+        <div>
+          <p class="banker-kicker">Banker Of The Day · ${escapeHtml(record.date)}</p>
+          <span class="banker-badge banker-badge-${escapeHtml(status)}">${escapeHtml(status)}</span>
+        </div>
+        <div class="banker-total">
+          <span class="banker-total-value">${Number(record.combined_odds).toFixed(2)}</span>
+          <span class="banker-total-label">combined odds</span>
+        </div>
+      </header>
+      <ol class="banker-legs">${legs}</ol>
+      <footer class="banker-card-foot">
+        <span>Published ${escapeHtml(record.published_at || "")}</span>
+        <span>Model-implied ${pct(record.combined_model_probability)} under an independence assumption — not a chance of winning</span>
+      </footer>
+    </article>`;
+  }
+
+  function renderBankerPerformance(perf) {
+    const box = $("#banker-performance");
+    if (!box) return;
+    if (!perf || !perf.total_published) {
+      box.innerHTML = `<p class="banker-perf-empty">No accumulators have been published yet. The record starts with the first qualified day.</p>`;
+      return;
+    }
+    const rate = perf.win_rate == null ? "—" : pct(perf.win_rate);
+    const cells = [
+      ["Published", perf.total_published],
+      ["Won", perf.won],
+      ["Lost", perf.lost],
+      ["Void", perf.void],
+      ["Pending", perf.pending],
+      ["Win rate", rate],
+      ["Odds range", perf.odds_min != null ? `${Number(perf.odds_min).toFixed(2)}–${Number(perf.odds_max).toFixed(2)}` : "—"],
+      ["Longest win run", perf.longest_win_streak],
+      ["Longest losing run", perf.longest_loss_streak],
+    ];
+    box.innerHTML = `<dl class="banker-perf-grid">${cells
+      .map(([label, value]) => `<div class="banker-perf-cell"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(String(value))}</dd></div>`)
+      .join("")}</dl>`;
+  }
+
+  function renderBanker(data) {
+    const panel = $("#banker-panel");
+    if (!panel) return;
+    panel.setAttribute("aria-busy", "false");
+
+    if (data.state === "available" && data.today) {
+      panel.innerHTML = bankerCard(data.today);
+    } else if (data.state === "no_qualified_selection") {
+      panel.innerHTML = bankerState(
+        "none",
+        "No qualified Banker today",
+        bankerReason(data.reason)
+      );
+    } else {
+      panel.innerHTML = bankerState(
+        "unavailable",
+        "Banker unavailable today",
+        bankerReason(data.reason)
+      );
+    }
+    renderBankerPerformance(data.performance);
+  }
+
+  async function loadBanker() {
+    const panel = $("#banker-panel");
+    if (!panel) return;
+    panel.setAttribute("aria-busy", "true");
+    try {
+      const data = await api("/api/banker");
+      state.banker = data;
+      state.bankerLoaded = true;
+      renderBanker(data);
+    } catch (err) {
+      state.bankerLoaded = true;
+      panel.setAttribute("aria-busy", "false");
+      panel.innerHTML = bankerState("unavailable", "Banker unavailable", err.message);
+      renderBankerPerformance(null);
+    }
   }
 
   /* ---------------------------------------------------------------------

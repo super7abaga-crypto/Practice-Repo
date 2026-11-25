@@ -26,6 +26,7 @@
 
     <nav class="tabs" aria-label="Sections">
       <button class="tab is-active" data-view="dashboard" aria-current="page">Dashboard</button>
+      <button class="tab" data-view="banker">Banker</button>
       <button class="tab" data-view="predict">Predict</button>
       <button class="tab" data-view="ratings">Ratings</button>
       <button class="tab" data-view="fixtures">Fixtures</button>
@@ -102,6 +103,35 @@
   </section>
 
   <!-- ============================= PREDICT ============================= -->
+  <!-- ========================= BANKER OF THE DAY ========================= -->
+  <section class="view" id="view-banker" aria-labelledby="h-banker" hidden>
+    <div class="view-head">
+      <p class="eyebrow">Featured daily accumulator</p>
+      <h1 id="h-banker">Banker Of The Day</h1>
+      <p class="lede">One 1X2 accumulator per day. It is published only when every leg clears the model threshold of 0.70 and the combined quoted bookmaker odds fall between 2.00 and 5.00. When nothing qualifies, this section says so.</p>
+    </div>
+
+    <div class="banker-panel" id="banker-panel" aria-busy="true" aria-live="polite">
+      <div class="banker-skeleton">
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+      </div>
+    </div>
+
+    <section class="panel" aria-labelledby="h-banker-record">
+      <div class="panel-head">
+        <h2 id="h-banker-record">Published record</h2>
+        <p class="panel-note">Every accumulator ever published, losses included. Entries are frozen at publication and never rewritten.</p>
+      </div>
+      <div id="banker-performance" class="banker-perf"></div>
+    </section>
+
+    <p class="banker-disclaimer">
+      Predictions are uncertain. A model probability is not a guarantee, and an accumulator's chance of winning is lower than any single leg's. Nothing here is betting advice. If you gamble, stake only what you can afford to lose, and check the rules that apply where you live.
+    </p>
+  </section>
+
   <section class="view" id="view-predict" aria-labelledby="h-predict" hidden>
     <div class="view-head">
       <h1 id="h-predict">Predict a match</h1>

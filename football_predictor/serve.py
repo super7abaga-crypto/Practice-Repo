@@ -36,9 +36,11 @@ Run:
     (or: python serve.py)
 """
 
+import json
 import os
 import shutil
 import sys
+from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
 
@@ -63,6 +65,8 @@ from live_data import (  # noqa: E402
     parse_result,
 )
 from storage import DEFAULT_RATING, get_rating, load_ratings  # noqa: E402
+from banker_selection import Candidate  # noqa: E402
+from banker_service import build_payload  # noqa: E402
 
 # Bind the storage module's relative filename to an absolute path once, at
 # import. storage.py itself is untouched and its logic is unchanged — this
@@ -76,6 +80,10 @@ storage.RATINGS_FILE = str(RATINGS_PATH)
 # The web app never writes ratings (recording stays CLI-only), so the snapshot
 # stays valid for the life of the deployment. PREVIEW_SEED=0 disables it.
 SNAPSHOT_PATH = BASE_DIR / "data" / "ratings_snapshot.json"
+
+# Published Banker Of The Day records. Written only by the CLI, never by
+# the web app, so the public site stays read-only.
+BANKER_HISTORY_PATH = BASE_DIR / "data" / "banker_history.json"
 
 
 def seed_ratings_if_missing() -> bool:
@@ -364,6 +372,66 @@ def matches(
 # --------------------------------------------------------------------------
 # static frontend
 # --------------------------------------------------------------------------
+
+#: Statuses meaning a fixture has not kicked off yet. Anything else is
+#: excluded so a started or finished match can never enter a daily Banker.
+_UPCOMING_STATUSES = {"SCHEDULED", "TIMED"}
+
+
+@app.get("/api/banker")
+def banker(
+    competition: Competition = Query(
+        Competition(DEFAULT_COMPETITION),
+        description="Competition to evaluate for today's Banker.",
+    ),
+    date: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+):
+    """Today's Banker Of The Day, or an explicit reason there is none.
+
+    Read-only, and deliberately conservative. No odds provider is connected, so
+    `quotes_by_fixture` is always empty: a model-qualified accumulator reports
+    as "unavailable" rather than being dressed up as publishable.
+    """
+    day = date or datetime.now(timezone.utc).date().isoformat()
+    candidates = None
+    error = None
+
+    key = _api_key()
+    if key is None:
+        error = "football-data.org API key is not configured"
+    else:
+        try:
+            raw = fetch_matches(key, competition.value, date_from=day, date_to=day)
+            data = load_ratings()
+            candidates = []
+            for match in raw:
+                if match.get("status") not in _UPCOMING_STATUSES:
+                    continue
+                home_team, away_team = get_team_names(match)
+                probs = match_probabilities(
+                    get_rating(data, home_team), get_rating(data, away_team)
+                )
+                candidates.append(
+                    Candidate(
+                        fixture_id=str(match.get("id")),
+                        home_team=home_team,
+                        away_team=away_team,
+                        competition=competition.value,
+                        kickoff_utc=match.get("utcDate"),
+                        probabilities=probs,
+                    )
+                )
+        except Exception as exc:  # network / auth / rate limit
+            error = _redact(f"fixtures unavailable: {exc}")
+
+    return build_payload(
+        BANKER_HISTORY_PATH,
+        day,
+        candidates=candidates,
+        candidates_error=error,
+        quotes_by_fixture={},
+    )
+
 
 @app.get("/")
 def index():
