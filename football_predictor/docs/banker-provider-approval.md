@@ -23,13 +23,23 @@ is deliberately not reproduced here in full.
 
 This distinction is the heart of point 2 and governs every public response.
 
-**May be exposed publicly (derived, ours):**
+**Approved for public exposure (derived, ours):**
 - Elo model probabilities per selection;
 - the selected market and selection per leg;
 - MatchLab's own reasoning and explanation text;
-- publication metadata: the single chosen bookmaker name, the quoted decimal
-  price actually used, and its timestamp, per published leg;
 - settlement state and the auditable performance summary.
+
+**Approved for display on the website:** odds themselves, including commercial
+display, at parity with paid plans.
+
+**Awaiting explicit clarification:** publication of a raw quoted bookmaker price
+through the public `/api/banker` JSON. Website display and public API
+distribution are *not* interchangeable permissions, and this document previously
+treated them as if they were. The provider approved commercial display on the
+site, and separately approved public API distribution for MatchLab-derived
+probabilities and calculations subject to the "not an alternative odds source"
+restriction. A structured, machine-readable price feed sits closer to the second
+permission than the first. See `docs/banker-public-api-contract.md`.
 
 **Must not be exposed publicly (raw, theirs):**
 - the provider's response payload or any `bookmakers` array;
@@ -38,9 +48,28 @@ This distinction is the heart of point 2 and governs every public response.
 - any endpoint that lets a caller query our service for arbitrary odds. That is
   precisely the "alternative source of the odds data" the approval excludes.
 
-The single attested price for a published leg is permitted publication metadata,
-not a redistribution feed. The distinction is one price for the one leg we
-actually published, versus an on-demand odds service.
+These prohibitions hold regardless of how the price-display question is resolved.
+
+## The price-display question, stated honestly
+
+An earlier version of this document asserted that the single attested price for a
+published leg was permitted publication metadata and therefore safe to return
+from the public API. That assertion was **our own reading, not a provider
+statement**, and it is withdrawn.
+
+What is actually established:
+
+| Use | Status |
+|---|---|
+| Commercial odds display on the MatchLab website | Approved in writing |
+| MatchLab-derived probabilities and calculations via public API | Approved, with the no-alternative-source restriction |
+| Daily accumulator publication from odds | Approved in writing |
+| Raw quoted bookmaker price via public `/api/banker` JSON | **Not established. Awaiting clarification.** |
+
+Because the public site is a no-login JavaScript client that renders the card
+from `/api/banker`, the website's price display and the public JSON currently
+share one transport. That is an architectural blocker, not a wording problem, and
+it is documented with options in `docs/banker-public-api-contract.md`.
 
 ## Quota and rate-limit compliance
 

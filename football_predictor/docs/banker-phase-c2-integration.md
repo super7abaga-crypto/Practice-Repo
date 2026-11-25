@@ -69,9 +69,13 @@ provider structure. Specifically:
 
 - no `bookmakers` array, no `sport_key`, no provider response passthrough;
 - no endpoint that serves arbitrary odds on request;
-- per published leg, only the single chosen bookmaker, its quoted decimal price
-  and its timestamp, as permitted publication metadata;
-- derived model probabilities and MatchLab explanations as today.
+- derived model probabilities and MatchLab explanations as today;
+- **no raw quoted bookmaker price through `/api/banker` until the provider
+  clarifies it.** This is unresolved: website display is approved in writing,
+  public API distribution is approved for derived data only, and the current
+  public client renders the price from that same JSON endpoint. Treated as a
+  blocker, with options and a drafted question in
+  `docs/banker-public-api-contract.md`. Do not resolve it by assumption.
 
 Enforced by `tests/test_banker_leakage.py`, which pins the top-level key
 allowlist, rejects raw-odds markers anywhere in the payload, and proves an
@@ -135,16 +139,35 @@ possible or attempted.
 | Three times daily | 18 | 18 | 540 | **exceeds** |
 
 **Maximum expected consumption under the proposed schedule: 180 credits/month,
-36% of the free allowance**, leaving 320 credits of headroom for retries,
-manual verification and month-length variation. At 2 retries per competition the
-absolute worst case for a single bad day is 18 credits, which the headroom
-absorbs.
+36% of the free allowance**, leaving 320 credits of headroom.
 
-Exhaustion policy:
+Retry behaviour must be budgeted, not assumed away. With up to 2 retries per
+competition, a bad day costs 18 credits rather than 6 (three attempts across six
+competitions). If *every* day degraded that way the month would cost 540 and
+**breach the 500 allowance**, so retries cannot be left unbounded:
+
+| Scenario | Credits/month | Fits 500? |
+|---|---|---|
+| Nominal, once daily | 180 | Yes, 36% |
+| Nominal, twice daily | 360 | Yes, 72% |
+| Every day fully retried (18/day) | 540 | **No** |
+
+Therefore a hard guard is mandatory, not optional:
+
+- read `x-requests-remaining` from every response and keep a running month total;
+- cap daily spend at 12 credits (6 nominal plus 6 retry headroom), which bounds the
+  month at 360 even in a degraded period;
+- stop opening new fetches when remaining drops below a reserve floor of 40;
+- the reserve exists so a late-month failure cannot starve the daily product.
+
+Exhaustion policy, stated as behaviour rather than intention:
 - track `x-requests-remaining` from every response;
-- below a safety floor, stop fetching new data and stop publishing;
+- on `OUT_OF_USAGE_CREDITS`, stop fetching immediately for the rest of the month;
+- below the reserve floor, stop fetching new data and stop publishing;
 - serve the honest reason rather than a stale price presented as current;
-- never publish an accumulator whose quotes were not freshly verified.
+- never publish an accumulator whose quotes were not freshly verified;
+- never retry an exhaustion error: it cannot succeed and wastes the month's
+  remaining allowance.
 
 The 10-requests-per-minute figure used in earlier drafts was an assumption and is
 **withdrawn**. The documented limit is 30 calls per second, and the binding
