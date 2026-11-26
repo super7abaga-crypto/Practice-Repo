@@ -39,6 +39,7 @@ Run:
 import json
 import os
 import shutil
+import time
 import sys
 from datetime import datetime, timezone
 from enum import Enum
@@ -377,12 +378,40 @@ def matches(
 #: excluded so a started or finished match can never enter a daily Banker.
 _UPCOMING_STATUSES = {"SCHEDULED", "TIMED"}
 
+#: Competitions the daily Banker evaluates when the caller names none. The
+#: directive asks for the day's fixtures across supported competitions, not the
+#: first one that happens to be selected.
+_BANKER_COMPETITIONS = ("PL", "PD", "BL1", "SA", "FL1", "CL")
+
+#: football-data.org's free tier allows 10 requests a minute. One Banker call
+#: asks six competitions, so a short cache keeps a page refresh from spending
+#: the minute's allowance and turning a real answer into a rate-limit error.
+_FIXTURE_CACHE_TTL = 60.0
+_fixture_cache: dict = {}
+
+
+def _clear_fixture_cache() -> None:
+    """Drop cached fixtures. Tests call this; the app never needs to."""
+    _fixture_cache.clear()
+
+
+def _cached_matches(key: str, competition: str, day: str) -> list:
+    """One day's fixtures for one competition, cached for a minute."""
+    now = time.monotonic()
+    entry = _fixture_cache.get((competition, day))
+    if entry is not None and now - entry[0] < _FIXTURE_CACHE_TTL:
+        return entry[1]
+    matches = fetch_matches(key, competition, date_from=day, date_to=day)
+    _fixture_cache[(competition, day)] = (now, matches)
+    return matches
+
 
 @app.get("/api/banker")
 def banker(
-    competition: Competition = Query(
-        Competition(DEFAULT_COMPETITION),
-        description="Competition to evaluate for today's Banker.",
+    competition: Competition | None = Query(
+        None,
+        description="Narrow the Banker to one competition. Omit to evaluate "
+                    "every supported competition.",
     ),
     date: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
 ):
@@ -390,39 +419,57 @@ def banker(
 
     Read-only, and deliberately conservative. No odds provider is connected, so
     `quotes_by_fixture` is always empty: a model-qualified accumulator reports
-    as "unavailable" rather than being dressed up as publishable.
+    as awaiting verified odds rather than being dressed up as publishable.
+
+    Every supported competition is evaluated unless the caller narrows the
+    query. A competition that fails upstream is counted and skipped, so one
+    rate-limited league cannot blank the whole card.
     """
     day = date or datetime.now(timezone.utc).date().isoformat()
-    candidates = None
-    error = None
 
     key = _api_key()
     if key is None:
-        error = "football-data.org API key is not configured"
-    else:
+        return build_payload(
+            BANKER_HISTORY_PATH, day,
+            candidates_error="football-data.org API key is not configured",
+            quotes_by_fixture={}, competitions_checked=0, competitions_failed=0,
+        )
+
+    wanted = [competition.value] if competition else list(_BANKER_COMPETITIONS)
+    ratings = load_ratings()
+    candidates = []
+    failures = []
+
+    for code in wanted:
         try:
-            raw = fetch_matches(key, competition.value, date_from=day, date_to=day)
-            data = load_ratings()
-            candidates = []
-            for match in raw:
-                if match.get("status") not in _UPCOMING_STATUSES:
-                    continue
-                home_team, away_team = get_team_names(match)
-                probs = match_probabilities(
-                    get_rating(data, home_team), get_rating(data, away_team)
+            raw = _cached_matches(key, code, day)
+        except Exception as exc:  # network / auth / rate limit from the client
+            failures.append(f"{code}: {_redact(str(exc))[:120]}")
+            continue
+        for match in raw:
+            if match.get("status") not in _UPCOMING_STATUSES:
+                continue
+            home_team, away_team = get_team_names(match)
+            probs = match_probabilities(
+                get_rating(ratings, home_team), get_rating(ratings, away_team)
+            )
+            candidates.append(
+                Candidate(
+                    fixture_id=str(match.get("id")),
+                    home_team=home_team,
+                    away_team=away_team,
+                    competition=code,
+                    kickoff_utc=match.get("utcDate"),
+                    probabilities=probs,
                 )
-                candidates.append(
-                    Candidate(
-                        fixture_id=str(match.get("id")),
-                        home_team=home_team,
-                        away_team=away_team,
-                        competition=competition.value,
-                        kickoff_utc=match.get("utcDate"),
-                        probabilities=probs,
-                    )
-                )
-        except Exception as exc:  # network / auth / rate limit
-            error = _redact(f"fixtures unavailable: {exc}")
+            )
+
+    # Only when nothing at all came back do the failures describe the day. If
+    # some fixtures arrived, they are evaluated and the failures are reported
+    # as a count alongside them.
+    error = None
+    if not candidates and failures:
+        error = "football-data.org unavailable: " + "; ".join(failures[:3])
 
     return build_payload(
         BANKER_HISTORY_PATH,
@@ -430,6 +477,8 @@ def banker(
         candidates=candidates,
         candidates_error=error,
         quotes_by_fixture={},
+        competitions_checked=len(wanted) - len(failures),
+        competitions_failed=len(failures),
     )
 
 

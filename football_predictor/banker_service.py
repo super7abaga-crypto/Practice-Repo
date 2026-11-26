@@ -6,7 +6,7 @@ interface renders. Every outcome names the actual obstacle:
 
     available              - published record, or a qualified accumulator
     no_qualified_selection - rules ran; nothing eligible, or verified odds
-                             outside 2.00-5.00 (below / above reported apart)
+                             outside 2.73-5.86 (below / above reported apart)
     unavailable            - required data missing: no fixtures, incomplete
                              predictions, or no provider-verified quotes
 
@@ -17,9 +17,9 @@ as missing, never as a failed band check.
 
 import banker_verification
 from banker_odds import (
-    OddsUnavailable,
-    band_status,
-    combined_odds,
+    MAX_COMBINED,
+    MIN_COMBINED,
+    structural_problems,
 )
 from banker_records import (
     LEG_STATUSES,
@@ -30,10 +30,15 @@ from banker_records import (
 )
 from banker_selection import (
     MAX_LEGS,
+    REASON_NO_ACCUMULATOR_IN_BAND,
     REASON_NO_FIXTURES,
+    REASON_NO_VERIFIED_ODDS,
+    REASON_ODDS_ABOVE,
+    REASON_ODDS_BELOW,
     REASON_QUALIFIED,
     THRESHOLD,
     combined_model_probability,
+    select_accumulator,
     select_legs,
 )
 
@@ -45,11 +50,12 @@ REASON_PUBLISHED = "published"
 REASON_QUALIFIED = REASON_QUALIFIED
 REASON_NO_FIXTURES = REASON_NO_FIXTURES
 REASON_NO_ELIGIBLE = "no_eligible_selections"
-REASON_NO_VERIFIED_ODDS = "no_verified_odds"
-REASON_ODDS_BELOW = "odds_below_minimum"
-REASON_ODDS_ABOVE = "odds_above_maximum"
 REASON_FIXTURES_UNAVAILABLE = "fixtures_unavailable"
 REASON_INCOMPLETE_PREDICTION = "incomplete_prediction"
+
+#: Predictions the card may show when no accumulator qualifies. Enough to
+#: explain the day, few enough to stay a card rather than a fixture list.
+MAX_CANDIDATES = 3
 
 #: The independence product is an analytical estimate, not a win probability.
 INDEPENDENCE_LABEL = "unvalidated independence-based estimate"
@@ -81,8 +87,8 @@ PUBLIC_PERFORMANCE_FIELDS = frozenset({
 PUBLIC_PAYLOAD_FIELDS = frozenset({
     "date", "state", "reason", "detail", "today",
     "history", "performance", "quarantined_records",
-    "legs", "evaluated", "eligible", "threshold", "max_legs",
-    "independence_estimate",
+    "legs", "candidates", "evaluated", "eligible", "threshold", "max_legs",
+    "independence_estimate", "competitions_checked", "competitions_failed",
 })
 
 #: Fields that may never appear in a public response, whatever any flag,
@@ -263,8 +269,14 @@ def evaluate_today(candidates, quotes_by_fixture=None, threshold=THRESHOLD,
     """Run the rules and the odds gate for one day.
 
     `quotes_by_fixture` maps fixture_id -> banker_odds.Quote. No provider client
-    exists in Phase C1, so it is empty and a model-qualified accumulator reports
-    as unavailable rather than being dressed up as publishable.
+    exists, so in production it is empty and a model-qualified accumulator
+    reports as awaiting verified odds rather than being dressed up as
+    publishable.
+
+    The accumulator is searched, not assumed: every subset of the day's
+    qualifying predictions, up to `max_legs`, is priced from genuine quoted
+    decimals, and the strongest subset inside the band wins. Fewer legs are
+    preferred, so a leg is never added merely to reach a price.
     """
     quotes_by_fixture = quotes_by_fixture or {}
     result = select_legs(candidates, threshold=threshold, max_legs=max_legs,
@@ -276,80 +288,73 @@ def evaluate_today(candidates, quotes_by_fixture=None, threshold=THRESHOLD,
         "threshold": threshold,
         "max_legs": max_legs,
         "legs": [],
+        "candidates": [],
         "combined_odds": None,
         "independence_estimate": None,
     }
 
     if not result.qualified:
         # An empty calendar is a determinable answer ("nothing on"), not missing
-        # data, so it is a no-selection day rather than an unavailable one.
-        base.update({"state": STATE_NO_SELECTION, "reason": result.reason})
-        return base
-
-    legs = _legs_payload(result.legs)
-    base["legs"] = legs
-    base["independence_estimate"] = independence_estimate(result.legs)
-
-    quotes = [quotes_by_fixture.get(leg.fixture_id) for leg in result.legs]
-
-    # 1. Presence. A missing price is missing, not "out of band".
-    if any(quote is None for quote in quotes):
-        base.update({"state": STATE_UNAVAILABLE, "reason": REASON_NO_VERIFIED_ODDS,
-                     "detail": "no quote available for at least one leg"})
-        return base
-
-    # 2. Authenticity, checked BEFORE any band judgement. This consults the
-    #    verification registry, never the quote object: a caller can build a
-    #    Quote with any fields it likes and none of that is evidence.
-    verify = verifier or banker_verification.is_verified
-    unverified = [
-        leg.fixture_id
-        for leg, quote in zip(result.legs, quotes)
-        if not verify(
-            leg.fixture_id, leg.selection, quote.bookmaker,
-            quote.decimal_odds, quote.quoted_at,
-        )
-    ]
-    if unverified:
+        # data, so it is a no-selection day rather than an unavailable one. The
+        # strongest predictions ride along so the card can explain itself.
         base.update({
-            "state": STATE_UNAVAILABLE, "reason": REASON_NO_VERIFIED_ODDS,
-            "detail": f"{len(unverified)} of {len(quotes)} quotes are not "
-                      "attested by a provider adapter",
+            "state": STATE_NO_SELECTION,
+            "reason": result.reason,
+            "candidates": _legs_payload(result.predictions[:MAX_CANDIDATES]),
         })
         return base
 
-    # 3. Arithmetic on real prices.
-    try:
-        combined = combined_odds(quotes)
-    except OddsUnavailable:
-        # The exception text can quote the offending value, and `detail` is
-        # public, so the message is fixed rather than interpolated.
-        base.update({"state": STATE_UNAVAILABLE, "reason": REASON_NO_VERIFIED_ODDS,
-                     "detail": "quotes are present but are not usable decimal prices"})
+    # Only a verified quote may price a leg. Structure is checked first, then
+    # authenticity against the registry; a leg that fails either is excluded
+    # rather than priced from the model.
+    verify = verifier or banker_verification.is_verified
+    prices = {}
+    for leg in result.ranked:
+        quote = quotes_by_fixture.get(leg.fixture_id)
+        if quote is None or structural_problems(quote):
+            continue
+        if not verify(leg.fixture_id, leg.selection, quote.bookmaker,
+                      quote.decimal_odds, quote.quoted_at):
+            continue
+        prices[leg.fixture_id] = quote.decimal_odds
+
+    chosen, reason = select_accumulator(
+        result.ranked, prices, MIN_COMBINED, MAX_COMBINED,
+        max_legs=max_legs, min_legs=min_legs,
+    )
+
+    if not chosen:
+        # A qualifier with no usable price is the binding constraint: the band
+        # verdict could change once its price arrives, so it is reported as
+        # missing odds rather than as a failed band check.
+        missing_odds = len(result.ranked) > len(prices)
+        effective = (REASON_NO_VERIFIED_ODDS
+                     if reason == REASON_NO_VERIFIED_ODDS or missing_odds
+                     else reason)
+        base.update({
+            "state": (STATE_UNAVAILABLE if effective == REASON_NO_VERIFIED_ODDS
+                      else STATE_NO_SELECTION),
+            "reason": effective,
+            "candidates": _legs_payload(result.predictions[:MAX_CANDIDATES]),
+        })
+        if effective == REASON_NO_VERIFIED_ODDS:
+            base["detail"] = ("no verified bookmaker price for at least one "
+                              "qualifying selection")
         return base
 
-    # `combined` is computed for the band verdict only. It is never attached to
-    # a public field: publishing it needs written provider clarification and a
-    # separate CEO approval, so there is no switch that can turn it on.
-
-    # 4. The band, with below and above reported separately.
-    verdict = band_status(combined)
-    if verdict == "below":
-        base.update({"state": STATE_NO_SELECTION, "reason": REASON_ODDS_BELOW})
-        return base
-    if verdict == "above":
-        base.update({"state": STATE_NO_SELECTION, "reason": REASON_ODDS_ABOVE})
-        return base
-
-    # The prices that produced this verdict stay here. They are not attached to
-    # the legs: the public legs are MatchLab's selections, not a price feed.
+    base["legs"] = _legs_payload(chosen)
+    base["independence_estimate"] = independence_estimate(chosen)
+    # The combined price was computed inside the search, for the band verdict
+    # only. It is never attached to a public field: publishing it needs written
+    # provider clarification and a separate CEO approval.
     base.update({"state": STATE_AVAILABLE, "reason": REASON_QUALIFIED})
     return base
 
 
 def build_payload(history_path, date, candidates=None, quotes_by_fixture=None,
                   candidates_error=None, threshold=THRESHOLD,
-                  max_legs=MAX_LEGS, min_legs=1, verifier=None) -> dict:
+                  max_legs=MAX_LEGS, min_legs=1, verifier=None,
+                  competitions_checked=None, competitions_failed=None) -> dict:
     """Everything the Banker section needs for one day."""
     history = load_history(history_path)
     confirmed, withheld = partition_history(history.get("records", []),
@@ -360,6 +365,8 @@ def build_payload(history_path, date, candidates=None, quotes_by_fixture=None,
         "history": [serialise_record(r) for r in
                     sorted(confirmed, key=lambda r: r["date"])],
         "quarantined_records": withheld,
+        "competitions_checked": competitions_checked,
+        "competitions_failed": competitions_failed,
     }
 
     record = published_for({"records": confirmed}, date)
@@ -370,9 +377,13 @@ def build_payload(history_path, date, candidates=None, quotes_by_fixture=None,
         return _project(payload, PUBLIC_PAYLOAD_FIELDS)
 
     if candidates_error is not None:
+        # The upstream failed for every competition we asked about. That is a
+        # provider problem, not an empty calendar, and it must never be
+        # reported as "no fixtures".
         payload.update({"state": STATE_UNAVAILABLE,
                         "reason": REASON_FIXTURES_UNAVAILABLE,
                         "detail": str(candidates_error),
+                        "candidates": [],
                         "today": None})
         return _project(payload, PUBLIC_PAYLOAD_FIELDS)
 

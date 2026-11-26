@@ -220,7 +220,7 @@ history is withheld after restart, and the UI reports the withholding.
 
 ## 13. Remaining risks
 
-- **Free plan has no historical odds**, so the 2.00-5.00 band cannot be
+- **Free plan has no historical odds**, so the 2.73-5.86 band cannot be
   validated retroactively. The 53 three-leg accumulators in the backtest still
   have zero real prices, and that gap cannot be closed on the free plan.
 - **Quota is monthly and resets**, so a burst of manual testing early in a month

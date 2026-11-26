@@ -49,9 +49,19 @@ is applied last so it wins over any allowlist.
 ### 2.1 Top level
 
 `date, state, reason, detail, today, history, performance, quarantined_records,
-legs, evaluated, eligible, threshold, max_legs, independence_estimate`
+legs, candidates, evaluated, eligible, threshold, max_legs, independence_estimate,
+competitions_checked, competitions_failed`
 
 `combined_odds` is **not** in this list. It is absent, not null.
+
+`competitions_checked` and `competitions_failed` say how much of the calendar
+could actually be read. A competition that fails upstream is counted and
+skipped, so a rate-limited league cannot be mistaken for an empty one.
+
+`candidates` carries up to three of the day's strongest predictions, ranked by
+model probability, whenever no accumulator qualifies. Each entry uses the same
+per-leg allowlist as §2.2: fixture, selection and model probability only. It
+exists so a blank card can explain itself, and it never carries a price.
 
 ### 2.2 Each leg
 
@@ -137,7 +147,7 @@ concern. It also changes the frontend rendering model and the JSON contract.
 selections and probabilities only; the card shows the pick, the model probability
 and the combined price band status without a numeric price.
 *Trade-off:* unambiguously compliant, but materially weakens the product: a
-"Banker" without a price is not the product the CEO specified, and the 2.00-5.00
+"Banker" without a price is not the product the CEO specified, and the 2.73-5.86
 band becomes unverifiable to the reader.
 
 **Option C - keep the price, obtain written confirmation.** Ask the provider

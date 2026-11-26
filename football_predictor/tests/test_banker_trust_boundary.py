@@ -35,7 +35,7 @@ def attest(fid, selection, price):
 # ------------------------------------------------ the caller cannot self-verify
 
 def test_quote_has_no_field_a_caller_could_set_to_claim_verification():
-    q = odds.parse_quote(2.50, BOOK, STAMP)
+    q = odds.parse_quote(3.00, BOOK, STAMP)
     assert not hasattr(q, "provider_verified")
     assert not hasattr(q, "verification_method")
     assert not hasattr(q, "verified_at")
@@ -43,18 +43,18 @@ def test_quote_has_no_field_a_caller_could_set_to_claim_verification():
 
 def test_caller_cannot_set_verification_by_constructing_a_quote():
     with pytest.raises(TypeError):
-        odds.Quote(decimal_odds=odds.Decimal("2.50"), bookmaker=BOOK,
+        odds.Quote(decimal_odds=odds.Decimal("3.00"), bookmaker=BOOK,
                    quoted_at=STAMP, provider_verified=True)
 
 
 def test_fabricated_quote_is_not_verified():
-    q = odds.parse_quote(2.50, BOOK, STAMP)
+    q = odds.parse_quote(3.00, BOOK, STAMP)
     assert ver.is_verified("a", "home_win", q.bookmaker,
                            q.decimal_odds, q.quoted_at) is False
 
 
 def test_fabricated_quote_cannot_reach_available_state():
-    q = odds.parse_quote(2.50, BOOK, STAMP)
+    q = odds.parse_quote(3.00, BOOK, STAMP)
     out = svc.evaluate_today([cand("a")], {"a": q})
     assert out["state"] == "unavailable"
     assert out["reason"] == "no_verified_odds"
@@ -69,30 +69,30 @@ def test_module_exposes_no_adapter_token_or_register_function():
 # ------------------------------------------------- attestations are content-bound
 
 def test_attestation_does_not_transfer_to_another_fixture():
-    attest("a", "home_win", "2.50")
-    q = odds.parse_quote(2.50, BOOK, STAMP)
+    attest("a", "home_win", "3.00")
+    q = odds.parse_quote(3.00, BOOK, STAMP)
     out = svc.evaluate_today([cand("b")], {"b": q})
     assert out["state"] == "unavailable"
 
 
 def test_attestation_does_not_transfer_to_another_price():
-    attest("a", "home_win", "2.50")
+    attest("a", "home_win", "3.00")
     tampered = odds.parse_quote(9.99, BOOK, STAMP)
     out = svc.evaluate_today([cand("a")], {"a": tampered})
     assert out["state"] == "unavailable"
 
 
 def test_attestation_does_not_transfer_to_another_selection():
-    attest("a", "home_win", "2.50")
-    q = odds.parse_quote(2.50, BOOK, STAMP)
+    attest("a", "home_win", "3.00")
+    q = odds.parse_quote(3.00, BOOK, STAMP)
     assert ver.is_verified("a", "away_win", q.bookmaker,
                            q.decimal_odds, q.quoted_at) is False
 
 
 def test_attested_quote_reaches_available_state():
     """Positive control: a genuine attestation does publish."""
-    attest("a", "home_win", "2.50")
-    q = odds.parse_quote(2.50, BOOK, STAMP)
+    attest("a", "home_win", "3.00")
+    q = odds.parse_quote(3.00, BOOK, STAMP)
     out = svc.evaluate_today([cand("a")], {"a": q})
     assert out["state"] == "available"
     assert out["reason"] == "qualified"
@@ -107,12 +107,12 @@ def _forged_record():
             "fixture_id": "a", "home_team": "H", "away_team": "A",
             "competition": "PL", "kickoff_utc": "2026-11-25T15:00:00Z",
             "selection": "home_win", "model_probability": 0.8,
-            "quoted_odds": 2.5, "bookmaker": BOOK, "quoted_at": STAMP,
+            "quoted_odds": 3.0, "bookmaker": BOOK, "quoted_at": STAMP,
             # Fields a caller might hope are trusted:
             "verification_method": "provider_response",
             "verified_at": STAMP,
         }],
-        "combined_odds": 2.5, "combined_model_probability": 0.8,
+        "combined_odds": 3.0, "combined_model_probability": 0.8,
         "odds_verified": True, "settlement_events": [],
     }
 
@@ -124,14 +124,14 @@ def test_record_verification_fields_are_ignored():
 
 
 def test_record_with_matching_attestation_is_accepted():
-    attest("a", "home_win", "2.50")
+    attest("a", "home_win", "3.00")
     history = rec.empty_history()
     rec.append_publication(history, _forged_record())
     assert len(history["records"]) == 1
 
 
 def test_forged_record_cannot_borrow_another_fixtures_attestation():
-    attest("b", "home_win", "2.50")
+    attest("b", "home_win", "3.00")
     history = rec.empty_history()
     with pytest.raises(rec.RecordError, match="attestation"):
         rec.append_publication(history, _forged_record())
@@ -149,7 +149,7 @@ def test_environment_flag_cannot_enable_test_registration(monkeypatch):
     monkeypatch.setenv("BANKER_TEST_VERIFICATION", "1")
     assert not hasattr(ver, "register_for_tests")
     assert ver.PRODUCTION_REGISTRY.is_verified(
-        "a", "home_win", BOOK, "2.50", STAMP) is False
+        "a", "home_win", BOOK, "3.00", STAMP) is False
 
 
 def test_a_fresh_registry_is_empty():
@@ -160,7 +160,7 @@ def test_registries_are_independent_of_one_another():
     """Seeding one registry cannot influence another or the application."""
     other = ver.AttestationRegistry()
     other.attest([{"fixture_id": "a", "selection": "home_win",
-                   "bookmaker": BOOK, "price": "2.50", "quoted_at": STAMP}])
-    assert other.is_verified("a", "home_win", BOOK, "2.50", STAMP) is True
+                   "bookmaker": BOOK, "price": "3.00", "quoted_at": STAMP}])
+    assert other.is_verified("a", "home_win", BOOK, "3.00", STAMP) is True
     assert ver.PRODUCTION_REGISTRY.is_verified(
-        "a", "home_win", BOOK, "2.50", STAMP) is False
+        "a", "home_win", BOOK, "3.00", STAMP) is False

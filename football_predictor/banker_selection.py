@@ -15,9 +15,17 @@ Rules, as agreed:
 
 import math
 from dataclasses import dataclass, field
+from itertools import combinations
+
+from banker_odds import OddsUnavailable, combine_prices
 
 THRESHOLD = 0.70
 MAX_LEGS = 3
+
+#: How many of the strongest qualifying predictions the accumulator search may
+#: consider. Three legs from twelve candidates is 298 combinations, which is
+#: cheap; anything larger stops being "the strongest" and starts being a scan.
+SEARCH_POOL = 12
 MARKETS = ("home_win", "draw", "away_win")
 SUM_TOLERANCE = 0.02
 
@@ -26,6 +34,12 @@ SUM_TOLERANCE = 0.02
 REASON_QUALIFIED = "qualified"
 REASON_NO_FIXTURES = "no_fixtures"
 REASON_NO_ELIGIBLE_SELECTIONS = "no_eligible_selections"
+REASON_NO_VERIFIED_ODDS = "no_verified_odds"
+REASON_ODDS_BELOW = "odds_below_minimum"
+REASON_ODDS_ABOVE = "odds_above_maximum"
+#: Some prices sit below the band and others above it, so no single subset of
+#: the day's qualifiers lands inside. Distinct from a one-sided miss.
+REASON_NO_ACCUMULATOR_IN_BAND = "no_accumulator_in_band"
 
 
 class IncompletePrediction(ValueError):
@@ -60,6 +74,12 @@ class SelectionResult:
     evaluated: int = 0
     eligible: int = 0
     dropped_duplicates: int = 0
+    #: Every candidate's strongest 1X2 outcome, ranked, threshold or not. This
+    #: is what the interface shows on a day with no qualified accumulator, so a
+    #: blank card is never mistaken for a broken one.
+    predictions: list = field(default_factory=list)
+    #: The same list restricted to legs that clear the probability threshold.
+    ranked: list = field(default_factory=list)
 
     @property
     def qualified(self) -> bool:
@@ -122,29 +142,34 @@ def select_legs(candidates, threshold=THRESHOLD, max_legs=MAX_LEGS,
         result.reason = REASON_NO_FIXTURES
         return result
 
-    ranked = []
+    predictions = []
     for candidate in unique:
         selection, probability = best_outcome(candidate.probabilities)
-        if probability >= threshold:
-            ranked.append(
-                Leg(
-                    fixture_id=candidate.fixture_id,
-                    home_team=candidate.home_team,
-                    away_team=candidate.away_team,
-                    competition=candidate.competition,
-                    kickoff_utc=candidate.kickoff_utc,
-                    selection=selection,
-                    model_probability=round(probability, 4),
-                )
+        predictions.append(
+            Leg(
+                fixture_id=candidate.fixture_id,
+                home_team=candidate.home_team,
+                away_team=candidate.away_team,
+                competition=candidate.competition,
+                kickoff_utc=candidate.kickoff_utc,
+                selection=selection,
+                model_probability=round(probability, 4),
             )
+        )
 
+    # Strongest first, then a stable, deterministic tie-break so the same
+    # fixtures always produce the same card.
+    predictions.sort(key=lambda leg: (-leg.model_probability, leg.kickoff_utc,
+                                      leg.fixture_id))
+    result.predictions = predictions
+
+    ranked = [leg for leg in predictions if leg.model_probability >= threshold]
+    result.ranked = ranked
     result.eligible = len(ranked)
     if not ranked:
         result.reason = REASON_NO_ELIGIBLE_SELECTIONS
         return result
 
-    ranked.sort(key=lambda leg: (-leg.model_probability, leg.kickoff_utc,
-                                 leg.fixture_id))
     chosen = ranked[:max_legs]
     if len(chosen) < max(1, min_legs):
         result.reason = REASON_NO_ELIGIBLE_SELECTIONS
@@ -153,6 +178,55 @@ def select_legs(candidates, threshold=THRESHOLD, max_legs=MAX_LEGS,
     result.legs = chosen
     result.reason = REASON_QUALIFIED
     return result
+
+
+def select_accumulator(legs, prices, min_odds, max_odds, max_legs=MAX_LEGS,
+                       min_legs=1, pool=SEARCH_POOL):
+    """The strongest subset of `legs` whose real prices land inside the band.
+
+    `prices` maps fixture_id to a genuine quoted decimal. A leg with no price
+    cannot take part: missing odds are reported as missing, never priced from
+    the model.
+
+    Preference, as directed by the CEO:
+      1. Fewest legs that satisfy the band, so no leg is added to reach a price.
+      2. Among those, the highest product of model probabilities.
+      3. A deterministic tie-break, so a rerun produces the same card.
+    """
+    priced = [leg for leg in legs if prices.get(leg.fixture_id) is not None]
+    priced = priced[:pool]
+    if not priced:
+        return [], REASON_NO_VERIFIED_ODDS
+
+    top = max(1, max_legs)
+    lowest = min(prices[leg.fixture_id] for leg in priced)
+    highest = sorted((prices[leg.fixture_id] for leg in priced), reverse=True)[:top]
+    largest = combine_prices(highest)
+
+    for size in range(max(1, min_legs), top + 1):
+        best = None
+        for combo in combinations(priced, size):
+            try:
+                product = combine_prices([prices[leg.fixture_id] for leg in combo])
+            except OddsUnavailable:
+                continue
+            if product < min_odds or product > max_odds:
+                continue
+            strength = 1.0
+            for leg in combo:
+                strength *= leg.model_probability
+            key = (-round(strength, 9), tuple(leg.fixture_id for leg in combo))
+            if best is None or key < best[0]:
+                best = (key, list(combo))
+        if best is not None:
+            return best[1], REASON_QUALIFIED
+
+    # Nothing fits. Report which side of the band the day actually fell on.
+    if largest < min_odds:
+        return [], REASON_ODDS_BELOW
+    if lowest > max_odds:
+        return [], REASON_ODDS_ABOVE
+    return [], REASON_NO_ACCUMULATOR_IN_BAND
 
 
 def combined_model_probability(legs) -> float:

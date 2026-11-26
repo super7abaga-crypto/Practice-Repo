@@ -22,3 +22,17 @@ def isolated_registry(monkeypatch):
     fresh = banker_verification.AttestationRegistry()
     monkeypatch.setattr(banker_verification, "PRODUCTION_REGISTRY", fresh)
     return fresh
+
+
+@pytest.fixture(autouse=True)
+def isolated_fixture_cache():
+    """Empty the route's short-lived fixture cache around every test.
+
+    The cache exists so a page refresh cannot spend football-data.org's
+    per-minute allowance. Shared across tests it would hand one test another
+    test's fixtures, so it is cleared before and after each one.
+    """
+    import serve
+    serve._clear_fixture_cache()
+    yield
+    serve._clear_fixture_cache()

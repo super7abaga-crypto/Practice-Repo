@@ -44,7 +44,7 @@ def unverified(price):
 # ---------------------------------------------------------------- correction 1
 
 def test_independence_estimate_is_labelled_and_not_validated():
-    out = svc.evaluate_today([cand("a", 0.80)], {"a": verified(2.50)})
+    out = svc.evaluate_today([cand("a", 0.80)], {"a": verified(3.00)})
     est = out["independence_estimate"]
     assert est["validated"] is False
     assert est["label"] == svc.INDEPENDENCE_LABEL
@@ -52,12 +52,12 @@ def test_independence_estimate_is_labelled_and_not_validated():
 
 
 def test_individual_model_probabilities_are_still_reported():
-    out = svc.evaluate_today([cand("a", 0.80)], {"a": verified(2.50)})
+    out = svc.evaluate_today([cand("a", 0.80)], {"a": verified(3.00)})
     assert out["legs"][0]["model_probability"] == pytest.approx(0.80)
 
 
 def test_no_bare_combined_probability_key_is_exposed():
-    out = svc.evaluate_today([cand("a", 0.80)], {"a": verified(2.50)})
+    out = svc.evaluate_today([cand("a", 0.80)], {"a": verified(3.00)})
     assert "combined_model_probability" not in out
 
 
@@ -69,7 +69,7 @@ def test_five_outcomes_are_distinct():
     assert svc.evaluate_today([cand("a", 0.50)])["reason"] == "no_eligible_selections"
     assert svc.evaluate_today(day)["reason"] == "no_verified_odds"
     assert svc.evaluate_today(day, {"a": verified(1.50)})["reason"] == "odds_below_minimum"
-    assert svc.evaluate_today(day, {"a": verified(2.50)})["reason"] == "qualified"
+    assert svc.evaluate_today(day, {"a": verified(3.00)})["reason"] == "qualified"
     assert svc.evaluate_today(day, {"a": verified(6.00)})["reason"] == "odds_above_maximum"
 
 
@@ -121,8 +121,8 @@ def test_publication_refuses_a_leg_without_provider_attestation():
         "legs": [{"fixture_id": "a", "home_team": "H", "away_team": "A",
                   "competition": "PL", "kickoff_utc": "2026-11-25T15:00:00Z",
                   "selection": "home_win", "model_probability": 0.8,
-                  "quoted_odds": 2.5, "bookmaker": BOOK, "quoted_at": STAMP}],
-        "combined_odds": 2.5, "combined_model_probability": 0.8,
+                  "quoted_odds": 3.0, "bookmaker": BOOK, "quoted_at": STAMP}],
+        "combined_odds": 3.0, "combined_model_probability": 0.8,
         "odds_verified": True, "settlement_events": [],
     }
     with pytest.raises(rec.RecordError, match="attestation"):
