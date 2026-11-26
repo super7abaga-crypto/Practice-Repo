@@ -192,20 +192,49 @@ def select_accumulator(legs, prices, min_odds, max_odds, max_legs=MAX_LEGS,
       1. Fewest legs that satisfy the band, so no leg is added to reach a price.
       2. Among those, the highest product of model probabilities.
       3. A deterministic tie-break, so a rerun produces the same card.
+
+    The pool caps only the combinatorial search. Singles are checked against
+    every priced qualifier, because a ranking cut would otherwise discard a
+    valid one-leg price and then let the band take the blame for its absence.
     """
     priced = [leg for leg in legs if prices.get(leg.fixture_id) is not None]
-    priced = priced[:pool]
     if not priced:
         return [], REASON_NO_VERIFIED_ODDS
 
-    top = max(1, max_legs)
-    lowest = min(prices[leg.fixture_id] for leg in priced)
-    highest = sorted((prices[leg.fixture_id] for leg in priced), reverse=True)[:top]
-    largest = combine_prices(highest)
+    floor = max(1, min_legs)
+    ceiling = max(1, max_legs)
 
-    for size in range(max(1, min_legs), top + 1):
+    # What the day can actually reach, measured over every priced leg, so the
+    # verdict at the end describes the real extremes rather than the cut-down
+    # search set.
+    ordered = sorted(prices[leg.fixture_id] for leg in priced)
+    lowest = combine_prices(ordered[:min(floor, len(ordered))])
+    largest = combine_prices(ordered[::-1][:min(ceiling, len(ordered))])
+
+    if floor == 1:
         best = None
-        for combo in combinations(priced, size):
+        for leg in priced:
+            try:
+                product = combine_prices([prices[leg.fixture_id]])
+            except OddsUnavailable:
+                continue
+            if product < min_odds or product > max_odds:
+                continue
+            key = (-round(leg.model_probability, 9), leg.fixture_id)
+            if best is None or key < best[0]:
+                best = (key, [leg])
+        if best is not None:
+            return best[1], REASON_QUALIFIED
+
+    # Two and three leg combinations stay capped: that is where the
+    # combinatorial count lives, and a pair or treble drawn from the strongest
+    # dozen is still the strongest available.
+    searchable = priced[:pool]
+    for size in range(max(2, floor), ceiling + 1):
+        if size > len(searchable):
+            break
+        best = None
+        for combo in combinations(searchable, size):
             try:
                 product = combine_prices([prices[leg.fixture_id] for leg in combo])
             except OddsUnavailable:
@@ -221,7 +250,6 @@ def select_accumulator(legs, prices, min_odds, max_odds, max_legs=MAX_LEGS,
         if best is not None:
             return best[1], REASON_QUALIFIED
 
-    # Nothing fits. Report which side of the band the day actually fell on.
     if largest < min_odds:
         return [], REASON_ODDS_BELOW
     if lowest > max_odds:

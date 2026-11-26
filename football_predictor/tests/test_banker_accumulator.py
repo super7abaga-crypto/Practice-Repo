@@ -8,6 +8,7 @@ is the selection arithmetic and the honesty of the reported reason, not odds.
 
 import json
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import banker_odds as odds
 import banker_service as svc
-from banker_selection import Candidate
+from banker_selection import Candidate, Leg, select_accumulator
 
 
 @pytest.fixture(scope="module")
@@ -265,3 +266,75 @@ def test_total_upstream_failure_is_not_reported_as_no_fixtures(
     assert body["state"] == "unavailable"
     assert body["reason"] == "fixtures_unavailable"
     assert body["reason"] != "no_fixtures"
+
+
+# ------------------------------------------------- pool truncation
+# A ranking cut may bound the combinatorial search, never the single-leg check.
+# Truncating first once hid a valid 3.00 price behind twelve 1.10 prices and
+# then blamed the band, which was untrue.
+
+def ranked_leg(fid, probability):
+    return Leg(fid, "Home", "Away", "PL", "2026-11-26T15:00:00Z", "home_win", probability)
+
+
+def test_a_single_below_the_ranking_cut_is_still_found():
+    """Reviewer case: twelve 1.10 legs hide a 3.00 leg ranked thirteenth."""
+    legs = [ranked_leg(f"f{i}", 0.95 - 0.01 * i) for i in range(12)]
+    legs.append(ranked_leg("f12", 0.72))
+    prices = {f"f{i}": Decimal("1.10") for i in range(12)}
+    prices["f12"] = Decimal("3.00")
+
+    chosen, reason = select_accumulator(legs, prices, Decimal("2.73"), Decimal("5.86"))
+    assert reason == "qualified"
+    assert [leg.fixture_id for leg in chosen] == ["f12"]
+
+
+def test_the_hidden_single_reaches_the_public_payload():
+    """The same case end to end, so the fix shows where it matters."""
+    candidates = [cand(f"f{i}", 0.95 - 0.01 * i) for i in range(12)]
+    candidates.append(cand("f12", 0.72))
+    prices = {f"f{i}": 1.10 for i in range(12)}
+    prices["f12"] = 3.00
+
+    out = evaluate(candidates, prices)
+    assert out["reason"] == "qualified"
+    assert [leg["fixture_id"] for leg in out["legs"]] == ["f12"]
+    assert out["combined_odds"] is None
+
+
+def test_more_than_twelve_legs_still_forms_pairs():
+    """Fourteen priced legs: the pool bounds combinations, not eligibility."""
+    legs = [ranked_leg(f"g{i}", 0.90 - 0.005 * i) for i in range(14)]
+    prices = {f"g{i}": Decimal("1.70") for i in range(14)}
+
+    chosen, reason = select_accumulator(legs, prices, Decimal("2.73"), Decimal("5.86"))
+    assert reason == "qualified"
+    assert len(chosen) == 2
+
+
+def test_fifteen_legs_that_cannot_reach_the_floor_say_below():
+    legs = [ranked_leg(f"h{i}", 0.90) for i in range(15)]
+    prices = {f"h{i}": Decimal("1.05") for i in range(15)}
+
+    chosen, reason = select_accumulator(legs, prices, Decimal("2.73"), Decimal("5.86"))
+    assert chosen == []
+    assert reason == "odds_below_minimum"
+
+
+def test_thirteen_legs_all_above_the_cap_say_above():
+    legs = [ranked_leg(f"k{i}", 0.90) for i in range(13)]
+    prices = {f"k{i}": Decimal("6.50") for i in range(13)}
+
+    chosen, reason = select_accumulator(legs, prices, Decimal("2.73"), Decimal("5.86"))
+    assert chosen == []
+    assert reason == "odds_above_maximum"
+
+
+def test_thirteen_legs_that_straddle_the_band_say_mixed():
+    """2.50 alone is below and 2.50 x 2.50 is above, so neither side is true."""
+    legs = [ranked_leg(f"m{i}", 0.90) for i in range(13)]
+    prices = {f"m{i}": Decimal("2.50") for i in range(13)}
+
+    chosen, reason = select_accumulator(legs, prices, Decimal("2.73"), Decimal("5.86"))
+    assert chosen == []
+    assert reason == "no_accumulator_in_band"
