@@ -44,7 +44,7 @@ def empty_history(tmp_path, monkeypatch):
 
 STAMP = "2026-11-25T09:00:00Z"
 BOOK = "Synthetic Test Book (not a real bookmaker)"
-PRICE = 2.63
+PRICE = 3.00
 #: The environment variable this PR used to expose. It no longer exists in the
 #: module; the name survives here only so tests can prove that setting it, to
 #: any value, changes nothing.
@@ -120,7 +120,7 @@ def test_individual_prices_never_appear_on_the_evaluated_path(monkeypatch):
     monkeypatch.delenv(LEGACY_FLAG, raising=False)
     out = svc.evaluate_today(
         [cand("a", 0.80), cand("b", 0.75)],
-        {"a": verified(1.50, "a"), "b": verified(1.80, "b")},
+        {"a": verified(1.55, "a"), "b": verified(1.80, "b")},
     )
     assert out["state"] == "available"
     for leg in out["legs"]:
@@ -173,7 +173,7 @@ def test_evaluated_combined_odds_are_withheld_by_default(monkeypatch):
     monkeypatch.delenv(LEGACY_FLAG, raising=False)
     out = svc.evaluate_today(
         [cand("a", 0.80), cand("b", 0.75)],
-        {"a": verified(1.50, "a"), "b": verified(1.80, "b")},
+        {"a": verified(1.55, "a"), "b": verified(1.80, "b")},
     )
     assert out["state"] == "available"
     assert out["combined_odds"] is None
@@ -230,7 +230,7 @@ def test_legacy_flag_cannot_expose_combined_odds_on_the_live_route(
     history["records"].append(loaded_record())
     empty_history.write_text(json.dumps(history))
 
-    body = client.get("/api/banker").json()
+    body = client.get("/api/banker?date=2026-11-25").json()
     assert body["state"] == "available"
     assert "combined_odds" not in body["today"]
     assert "odds_min" not in body["performance"]
@@ -242,7 +242,7 @@ def test_restricted_fields_beat_the_allowlist():
     """Even a mistakenly widened allowlist cannot publish a restricted field."""
     widened = frozenset({"quoted_odds", "bookmaker", "price", "selection"})
     out = svc._project(
-        {"quoted_odds": 2.5, "bookmaker": "X", "price": 2.5,
+        {"quoted_odds": 3.0, "bookmaker": "X", "price": 3.0,
          "selection": "home_win"}, widened)
     assert out == {"selection": "home_win"}
 
@@ -296,7 +296,7 @@ def test_public_route_contains_no_restricted_field(client, empty_history,
     history["records"].append(loaded_record())
     empty_history.write_text(json.dumps(history))
 
-    body = client.get("/api/banker").json()
+    body = client.get("/api/banker?date=2026-11-25").json()
     assert body["state"] == "available"
     leaked = set(_keys(body)) & set(svc.RESTRICTED_FIELDS)
     assert leaked == set(), f"restricted keys in the public response: {sorted(leaked)}"
@@ -309,7 +309,7 @@ def test_public_route_contains_no_restricted_field(client, empty_history,
 
 # ------------------------------------------- 8. settlement event allowlist
 
-def attested_record(prices=(1.50, 1.80)):
+def attested_record(prices=(1.55, 1.80)):
     """A valid, attested two-leg record with no settlement yet."""
     legs = []
     for idx, price in enumerate(prices, start=1):
@@ -451,7 +451,7 @@ def test_corrupt_settlement_history_does_not_break_the_endpoint(
     history["records"].append(record)
     empty_history.write_text(json.dumps(history))
 
-    response = client.get("/api/banker")
+    response = client.get("/api/banker?date=2026-11-25")
     assert response.status_code == 200
     body = response.json()
     assert body["state"] == "available"
@@ -476,7 +476,7 @@ def test_public_route_withholds_restricted_data_inside_settlement_events(
     history["records"].append(record)
     empty_history.write_text(json.dumps(history))
 
-    body = client.get("/api/banker").json()
+    body = client.get("/api/banker?date=2026-11-25").json()
     text = json.dumps(body)
 
     assert body["state"] == "available"

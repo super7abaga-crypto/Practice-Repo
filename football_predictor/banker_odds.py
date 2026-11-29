@@ -19,8 +19,10 @@ a bookmaker price; using it here would manufacture the thing being verified.
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
-MIN_COMBINED = Decimal("2.00")
-MAX_COMBINED = Decimal("5.00")
+#: The published band for the featured accumulator. Both bounds inclusive.
+#: Set by the CEO directive of 26 Nov 2026, replacing the earlier 2.00-5.00.
+MIN_COMBINED = Decimal("2.73")
+MAX_COMBINED = Decimal("5.86")
 PRICE_PLACES = Decimal("0.01")
 
 
@@ -126,10 +128,26 @@ def combined_odds(quotes) -> Decimal:
     return product.quantize(PRICE_PLACES, rounding=ROUND_HALF_UP)
 
 
+def combine_prices(prices) -> Decimal:
+    """Product of decimal prices, rounded exactly as `combined_odds` rounds.
+
+    Selection has to price candidate subsets before a Quote list exists, and a
+    second rounding rule would let a subset qualify in one place and fail in
+    another. Both paths go through this function.
+    """
+    values = list(prices or [])
+    if not values:
+        raise OddsUnavailable("no prices supplied")
+    product = Decimal("1")
+    for value in values:
+        product *= _parse_price(value)
+    return product.quantize(PRICE_PLACES, rounding=ROUND_HALF_UP)
+
+
 def band_status(combined: Decimal) -> str:
     """Where a combined price sits relative to the published band.
 
-    Returns 'below', 'within' or 'above'. Bounds are inclusive: 2.00 and 5.00
+    Returns 'below', 'within' or 'above'. Bounds are inclusive: 2.73 and 5.86
     both qualify.
     """
     value = _parse_price(combined) if not isinstance(combined, Decimal) else combined

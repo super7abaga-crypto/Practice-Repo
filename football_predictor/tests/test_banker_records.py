@@ -12,7 +12,7 @@ import pytest
 import banker_records as rec
 
 
-def leg(fixture_id, price="1.60", selection="home_win"):
+def leg(fixture_id, price="1.70", selection="home_win"):
     return {
         "fixture_id": str(fixture_id),
         "home_team": f"Home {fixture_id}",
@@ -84,14 +84,14 @@ def test_publication_requires_verified_odds():
 
 
 def test_publication_outside_the_band_is_refused():
-    for price in ("1.99", "5.01"):
+    for price in ("2.72", "5.87"):
         with pytest.raises(rec.RecordError, match="outside"):
             rec.append_publication(rec.empty_history(),
                                    record(legs=[leg(1, price=price)]))
 
 
 def test_publication_on_the_boundaries_is_allowed():
-    for price in ("2.00", "5.00"):
+    for price in ("2.73", "5.86"):
         history = rec.empty_history()
         rec.append_publication(history, record(legs=[leg(1, price=price)]))
         assert history["records"][0]["combined_odds"] == float(price)
@@ -195,7 +195,7 @@ def test_settlement_never_rewrites_the_publication():
                           {"at": "t", "leg_statuses": {"1": "won", "2": "lost"}})
     after = json.dumps(history["records"][0]["legs"], sort_keys=True)
     assert before == after
-    assert history["records"][0]["combined_odds"] == 2.56
+    assert history["records"][0]["combined_odds"] == 2.89
 
 
 def test_later_settlement_supersedes_earlier_without_deleting_it():
@@ -264,11 +264,11 @@ def test_performance_streaks():
 def test_performance_odds_range():
     history = rec.empty_history()
     rec.append_publication(history, record(date="2026-11-20",
-                                           legs=[leg(1, price="2.10")]))
+                                           legs=[leg(1, price="2.80")]))
     rec.append_publication(history, record(date="2026-11-21",
                                            legs=[leg(1, price="4.80")]))
     perf = rec.performance(history["records"])
-    assert perf["odds_min"] == 2.10
+    assert perf["odds_min"] == 2.80
     assert perf["odds_max"] == 4.80
 
 
@@ -277,44 +277,44 @@ def test_performance_odds_range():
 # --------------------------------------------------------------------------
 
 def test_combined_price_equal_to_the_product_is_accepted():
-    """Positive: 1.25 x 1.60 is exactly 2.00 under the published rounding."""
+    """Positive: 1.30 x 2.10 is exactly 2.73, the lower band edge."""
     history = rec.empty_history()
-    legs = [leg(1, price="1.25"), leg(2, price="1.60")]
-    rec.append_publication(history, record(legs=legs, combined=2.00))
-    assert history["records"][0]["combined_odds"] == 2.00
-    assert rec.recompute_combined(legs) == rec.canonical_price("2.00")
+    legs = [leg(1, price="1.30"), leg(2, price="2.10")]
+    rec.append_publication(history, record(legs=legs, combined=2.73))
+    assert history["records"][0]["combined_odds"] == 2.73
+    assert rec.recompute_combined(legs) == rec.canonical_price("2.73")
 
 
 def test_combined_price_above_the_product_is_rejected():
-    legs = [leg(1), leg(2)]  # 1.60 x 1.60 = 2.56
+    legs = [leg(1), leg(2)]  # 1.70 x 1.70 = 2.89
     with pytest.raises(rec.RecordError, match="does not match the product"):
         rec.append_publication(rec.empty_history(),
                                record(legs=legs, combined=2.60))
 
 
 def test_combined_price_below_the_product_is_rejected():
-    legs = [leg(1), leg(2)]  # 2.56
+    legs = [leg(1), leg(2)]  # 2.89
     with pytest.raises(rec.RecordError, match="does not match the product"):
         rec.append_publication(rec.empty_history(),
                                record(legs=legs, combined=2.00))
 
 
 def test_combined_price_off_by_one_penny_is_rejected():
-    legs = [leg(1), leg(2)]  # 2.56
+    legs = [leg(1), leg(2)]  # 2.89
     with pytest.raises(rec.RecordError, match="does not match the product"):
         rec.append_publication(rec.empty_history(),
                                record(legs=legs, combined=2.57))
 
 
 def test_three_leg_product_is_verified_independently():
-    """1.25 x 1.60 x 1.25 = 2.50, and a wrong total is still refused."""
-    legs = [leg(1, price="1.25"), leg(2, price="1.60"), leg(3, price="1.25")]
+    """1.30 x 1.45 x 1.45 = 2.73, and a wrong total is still refused."""
+    legs = [leg(1, price="1.30"), leg(2, price="1.45"), leg(3, price="1.45")]
     history = rec.empty_history()
-    rec.append_publication(history, record(legs=legs, combined=2.50))
-    assert history["records"][0]["combined_odds"] == 2.50
+    rec.append_publication(history, record(legs=legs, combined=2.73))
+    assert history["records"][0]["combined_odds"] == 2.73
     with pytest.raises(rec.RecordError, match="does not match the product"):
         rec.append_publication(rec.empty_history(),
-                               record(legs=legs, combined=2.51))
+                               record(legs=legs, combined=2.74))
 
 
 def test_a_total_cannot_vouch_for_itself():
@@ -356,10 +356,10 @@ def test_revalidation_rejects_a_forged_historical_record():
 
 def test_revalidation_rejects_a_price_changed_after_attestation():
     """Attestation is content-bound, so editing the price breaks it."""
-    published = record(legs=[leg(1, price="2.60")])
+    published = record(legs=[leg(1, price="2.80")])
     assert rec.revalidate_stored_record(published)[0] is True
-    published["legs"][0]["quoted_odds"] = 3.00
-    published["combined_odds"] = 3.00
+    published["legs"][0]["quoted_odds"] = 3.20
+    published["combined_odds"] = 3.20
     ok, reason = rec.revalidate_stored_record(published)
     assert ok is False
     assert "attestation" in reason
@@ -367,7 +367,7 @@ def test_revalidation_rejects_a_price_changed_after_attestation():
 
 def test_revalidation_rejects_a_tampered_combined_price():
     """Even a genuinely attested record must carry a truthful total."""
-    published = record(legs=[leg(1), leg(2)])  # product 2.56
+    published = record(legs=[leg(1), leg(2)])  # product 2.89
     published["combined_odds"] = 2.60
     ok, reason = rec.revalidate_stored_record(published)
     assert ok is False

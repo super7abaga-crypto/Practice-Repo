@@ -74,6 +74,28 @@ CI run `45705725782` green on `1f5ffe8` (232 tests) before merge, and run
 All three are normal merge commits. The expected-head SHA guard was used for
 PR #7 and PR #8. `387014f` remains an ancestor of `main`.
 
+## 26 Nov 2026 - daily accumulator revision
+
+- **Band replaced.** The published accumulator band is now **2.73-5.86**
+  inclusive, replacing 2.00-5.00. Enforced in selection and again at
+  publication, so a stored record outside the band cannot be appended.
+- **Selection is searched, not assumed.** Every subset of the day's qualifying
+  predictions, up to three legs, is priced from genuine quoted decimals, and the
+  strongest subset inside the band wins. Fewer legs are preferred, so a leg is
+  never added merely to reach a price.
+- **Every supported competition is evaluated** unless the caller narrows the
+  query, with a 60-second fixture cache so a refresh cannot spend
+  football-data.org's ten-per-minute allowance. A competition that fails
+  upstream is counted in `competitions_failed` and skipped rather than blanking
+  the day.
+- **Unqualified days explain themselves.** The strongest predictions travel in
+  `candidates` (fixture, selection, model probability only) with a reason code
+  that names the actual obstacle, including a new `no_accumulator_in_band` for
+  the case where some prices sit below the band and others above it.
+- **Unchanged:** combined odds remain absent from the public payload with no
+  flag or environment variable able to publish them; no provider is connected;
+  no price is ever derived from a probability.
+
 ## Automated testing and CI
 
 - **232 tests** across 11 files, all passing, on `d9a0d42`.
@@ -141,7 +163,7 @@ not survive a restart and pre-restart history is withheld and counted in
   internally, labelled unvalidated, never rendered on the card. Per-leg model
   probabilities stay visible.
 - **Reason codes** name the real obstacle. Missing odds are never reported as a
-  failed odds-band check; below 2.00 is never merged with above 5.00.
+  failed odds-band check; below 2.73 is never merged with above 5.86.
 - **Authenticity** comes only from the attestation registry. A bookmaker label or
   a caller-supplied field proves nothing.
 - **Persisted history** is revalidated before serving. Fail closed: withheld

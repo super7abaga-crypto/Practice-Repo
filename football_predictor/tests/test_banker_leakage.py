@@ -31,7 +31,10 @@ BANKER_KEYS = {
     # published record
     "history", "performance", "quarantined_records",
     # evaluation detail
-    "legs", "evaluated", "eligible", "threshold", "max_legs", "combined_odds",
+    "legs", "candidates", "evaluated", "eligible", "threshold", "max_legs",
+    "combined_odds",
+    # how much of the calendar could be read
+    "competitions_checked", "competitions_failed",
     # internal, unvalidated, never rendered as a win probability
     "independence_estimate",
 }

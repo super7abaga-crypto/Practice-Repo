@@ -83,38 +83,38 @@ def test_no_quotes_at_all_is_unavailable():
 
 
 def test_band_lower_boundary_is_inclusive():
-    assert odds.within_band(Decimal("2.00")) is True
+    assert odds.within_band(Decimal("2.73")) is True
 
 
 def test_band_upper_boundary_is_inclusive():
-    assert odds.within_band(Decimal("5.00")) is True
+    assert odds.within_band(Decimal("5.86")) is True
 
 
 def test_below_band_is_rejected():
-    assert odds.within_band(Decimal("1.99")) is False
+    assert odds.within_band(Decimal("2.72")) is False
 
 
 def test_above_band_is_rejected():
-    assert odds.within_band(Decimal("5.01")) is False
+    assert odds.within_band(Decimal("5.87")) is False
 
 
-def test_exact_two_point_zero_from_product_is_within_band():
-    """1.25 x 1.60 must land exactly on the boundary, not 2.0000000004."""
-    combined = odds.combined_odds([synthetic_quote("1.25"), synthetic_quote("1.60")])
-    assert combined == Decimal("2.00")
+def test_exact_lower_boundary_from_product_is_within_band():
+    """1.30 x 2.10 must land exactly on 2.73, not 2.7300000004."""
+    combined = odds.combined_odds([synthetic_quote("1.30"), synthetic_quote("2.10")])
+    assert combined == Decimal("2.73")
     assert odds.within_band(combined) is True
 
 
-def test_exact_five_point_zero_from_product_is_within_band():
-    combined = odds.combined_odds([synthetic_quote("2.00"), synthetic_quote("2.50")])
-    assert combined == Decimal("5.00")
+def test_exact_upper_boundary_from_product_is_within_band():
+    combined = odds.combined_odds([synthetic_quote("2.00"), synthetic_quote("2.93")])
+    assert combined == Decimal("5.86")
     assert odds.within_band(combined) is True
 
 
 def test_band_verdict_distinguishes_below_within_and_above():
     """The three verdicts are separate; below must never be reported as above."""
-    assert odds.band_status(Decimal("1.99")) == "below"
-    assert odds.band_status(Decimal("2.00")) == "within"
-    assert odds.band_status(Decimal("5.00")) == "within"
-    assert odds.band_status(Decimal("5.01")) == "above"
+    assert odds.band_status(Decimal("2.72")) == "below"
+    assert odds.band_status(Decimal("2.73")) == "within"
+    assert odds.band_status(Decimal("5.86")) == "within"
+    assert odds.band_status(Decimal("5.87")) == "above"
 

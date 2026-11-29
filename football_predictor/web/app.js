@@ -126,16 +126,24 @@
   // Each code names the actual obstacle. A missing price is never reported as
   // a failed odds-band check, and "below" is never merged with "above".
   const BANKER_REASONS = {
-    no_fixtures: "There are no fixtures on this date, so there was nothing to evaluate.",
+    no_fixtures:
+      "No fixtures were scheduled on this date in any supported competition, so there was nothing to evaluate.",
     no_eligible_selections:
-      "Fixtures were evaluated, but none reached the 0.70 model threshold, so no accumulator could be built.",
+      "Fixtures were evaluated, but no outcome reached the 0.70 model threshold, so no accumulator could be built.",
     no_verified_odds:
       "Selections qualified on the model, but no provider-verified bookmaker price exists for them. MatchLab will not estimate, derive or borrow a price to fill the gap.",
     odds_below_minimum:
-      "Every selection qualified and the prices were verified, but the combined price fell below 2.00, so the accumulator was not published.",
+      "Qualifying selections were priced, but even the strongest valid combination fell below 2.73, so nothing was published.",
     odds_above_maximum:
-      "Every selection qualified and the prices were verified, but the combined price rose above 5.00, so the accumulator was not published.",
-    fixtures_unavailable: "Fixture data could not be loaded, so nothing could be evaluated.",
+      "Qualifying selections were priced, but even the smallest valid combination rose above 5.86, so nothing was published.",
+    no_accumulator_in_band:
+      "Qualifying selections were priced, but no combination of them landed inside 2.73-5.86 at the verified prices, so nothing was published.",
+    fixtures_unavailable:
+      "The fixture provider could not be reached. It may be unavailable or rate-limited, so nothing could be evaluated.",
+    provisional_candidates:
+      "Fixtures were evaluated, but neither club in the strongest fixtures has a rating yet, so those predictions use the default 1500 rating. They are shown as provisional and are not measured predictions.",
+    search_incomplete:
+      "There were too many qualifying selections to price every combination in one pass, so the accumulator search stopped early. Nothing is published from a partial search.",
     incomplete_prediction: "A fixture was missing usable prediction data, so it was excluded.",
     published: "Published and frozen at the moment shown below.",
   };
@@ -173,6 +181,23 @@
       </div>
       <div class="banker-leg-price">${price}</div>
     </li>`;
+  }
+
+  // Shown when no accumulator qualifies: the strongest predictions for the
+  // date, with model probabilities only. No price, no bookmaker, no claim that
+  // these have been priced or that they are a recommended bet.
+  function bankerCandidates(list) {
+    if (!list || !list.length) return "";
+    const rows = list.map((c) => `<li class="banker-candidate">
+        <span class="banker-candidate-match">${escapeHtml(c.home_team)} v ${escapeHtml(c.away_team)}${c.provisional ? ' <span class="banker-provisional" title="No rating for at least one club, so the default 1500 was used">provisional</span>' : ""}</span>
+        <span class="banker-candidate-pick">${escapeHtml(SELECTION_LABELS[c.selection] || c.selection)}</span>
+        <span class="banker-candidate-prob">model ${pct(c.model_probability)}</span>
+      </li>`).join("");
+    return `<div class="banker-candidates">
+      <p class="banker-candidates-title">Strongest predictions on this date</p>
+      <ul class="banker-candidate-list">${rows}</ul>
+      <p class="banker-candidates-note">Model probabilities only. These carry no verified odds, so they are not a priced accumulator and not a recommendation to bet. A prediction marked provisional is built from the default rating because a club has no rating yet.</p>
+    </div>`;
   }
 
   function bankerCard(record) {
@@ -231,6 +256,9 @@
     if (!panel) return;
     panel.setAttribute("aria-busy", "false");
 
+    const dateLine = data.date
+      ? `<p class="banker-state-date">${escapeHtml(data.date)}</p>`
+      : "";
     if (data.state === "available" && data.today) {
       panel.innerHTML = bankerCard(data.today);
     } else if (data.state === "no_qualified_selection") {
@@ -238,13 +266,13 @@
         "none",
         "No qualified Banker today",
         bankerReason(data.reason)
-      );
+      ) + dateLine + bankerCandidates(data.candidates);
     } else {
       panel.innerHTML = bankerState(
         "unavailable",
         "Banker unavailable today",
         bankerReason(data.reason)
-      );
+      ) + dateLine + bankerCandidates(data.candidates);
     }
     renderBankerPerformance(data.performance);
   }

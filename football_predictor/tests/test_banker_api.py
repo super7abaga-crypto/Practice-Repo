@@ -129,7 +129,7 @@ def test_published_record_is_served_without_its_quote(client, empty_history):
     """A record whose provenance can be re-established IS served."""
     from support import attest
     attest([{"fixture_id": "1", "selection": "home_win",
-             "bookmaker": "Test Book", "price": 2.60,
+             "bookmaker": "Test Book", "price": 3.00,
              "quoted_at": "2026-11-25T09:00:00Z"}])
     history = banker_records.empty_history()
     history["records"].append({
@@ -139,15 +139,15 @@ def test_published_record_is_served_without_its_quote(client, empty_history):
             "fixture_id": "1", "home_team": "Strong FC", "away_team": "Weak FC",
             "competition": "PL", "kickoff_utc": "2026-11-25T15:00:00Z",
             "selection": "home_win", "model_probability": 0.94,
-            "quoted_odds": 2.60, "bookmaker": "Test Book", "quoted_at": "2026-11-25T09:00:00Z",
+            "quoted_odds": 3.00, "bookmaker": "Test Book", "quoted_at": "2026-11-25T09:00:00Z",
         }],
-        "combined_odds": 2.60,
+        "combined_odds": 3.00,
         "combined_model_probability": 0.94,
         "odds_verified": True,
         "settlement_events": [],
     })
     empty_history.write_text(json.dumps(history))
-    body = client.get("/api/banker").json()
+    body = client.get("/api/banker?date=2026-11-25").json()
     assert body["state"] == "available"
     # The record is served; its price is not. Withholding is the default, so a
     # stored price must never arrive at the client merely because it exists.
