@@ -453,6 +453,9 @@ def banker(
             probs = match_probabilities(
                 get_rating(ratings, home_team), get_rating(ratings, away_team)
             )
+            # get_rating() falls back to the default silently, so membership is
+            # read directly from the same mapping it consults. That marks a
+            # prediction as provisional without touching storage.py.
             candidates.append(
                 Candidate(
                     fixture_id=str(match.get("id")),
@@ -461,6 +464,8 @@ def banker(
                     competition=code,
                     kickoff_utc=match.get("utcDate"),
                     probabilities=probs,
+                    home_rated=home_team in ratings,
+                    away_rated=away_team in ratings,
                 )
             )
 

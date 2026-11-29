@@ -1256,3 +1256,21 @@ table.ratings tbody tr:last-child td { border-bottom: 0; }
     gap: 0.15rem;
   }
 }
+
+/* A prediction resting on the default rating must look different from a
+   measured one, without shouting. */
+.banker-provisional {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.12);
+  color: #F5B44A;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
+}

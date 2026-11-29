@@ -140,6 +140,10 @@
       "Qualifying selections were priced, but no combination of them landed inside 2.73-5.86 at the verified prices, so nothing was published.",
     fixtures_unavailable:
       "The fixture provider could not be reached. It may be unavailable or rate-limited, so nothing could be evaluated.",
+    provisional_candidates:
+      "Fixtures were evaluated, but neither club in the strongest fixtures has a rating yet, so those predictions use the default 1500 rating. They are shown as provisional and are not measured predictions.",
+    search_incomplete:
+      "There were too many qualifying selections to price every combination in one pass, so the accumulator search stopped early. Nothing is published from a partial search.",
     incomplete_prediction: "A fixture was missing usable prediction data, so it was excluded.",
     published: "Published and frozen at the moment shown below.",
   };
@@ -185,14 +189,14 @@
   function bankerCandidates(list) {
     if (!list || !list.length) return "";
     const rows = list.map((c) => `<li class="banker-candidate">
-        <span class="banker-candidate-match">${escapeHtml(c.home_team)} v ${escapeHtml(c.away_team)}</span>
+        <span class="banker-candidate-match">${escapeHtml(c.home_team)} v ${escapeHtml(c.away_team)}${c.provisional ? ' <span class="banker-provisional" title="No rating for at least one club, so the default 1500 was used">provisional</span>' : ""}</span>
         <span class="banker-candidate-pick">${escapeHtml(SELECTION_LABELS[c.selection] || c.selection)}</span>
         <span class="banker-candidate-prob">model ${pct(c.model_probability)}</span>
       </li>`).join("");
     return `<div class="banker-candidates">
       <p class="banker-candidates-title">Strongest predictions on this date</p>
       <ul class="banker-candidate-list">${rows}</ul>
-      <p class="banker-candidates-note">Model probabilities only. These carry no verified odds, so they are not a priced accumulator and not a recommendation to bet.</p>
+      <p class="banker-candidates-note">Model probabilities only. These carry no verified odds, so they are not a priced accumulator and not a recommendation to bet. A prediction marked provisional is built from the default rating because a club has no rating yet.</p>
     </div>`;
   }
 

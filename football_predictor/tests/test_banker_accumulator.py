@@ -36,6 +36,9 @@ def empty_history(tmp_path, monkeypatch):
     monkeypatch.setattr(serve, "BANKER_HISTORY_PATH", path)
     return path
 
+MIN = Decimal("2.73")
+MAX = Decimal("5.86")
+
 STAMP = "2026-11-26T09:00:00Z"
 BOOK = "Synthetic Test Book (not a real bookmaker)"
 
@@ -44,6 +47,10 @@ def cand(fid, p, comp="PL"):
     return Candidate(fid, "Home", "Away", comp, "2026-11-26T15:00:00Z",
                      {"home_win": p, "draw": (1 - p) * 0.4,
                       "away_win": (1 - p) * 0.6})
+
+
+def L(fid, p):
+    return Leg(fid, "H", "A", "PL", "2026-11-29T15:00:00Z", "home_win", p)
 
 
 def verified(price, fid="a", selection="home_win"):
@@ -284,7 +291,7 @@ def test_a_single_below_the_ranking_cut_is_still_found():
     prices = {f"f{i}": Decimal("1.10") for i in range(12)}
     prices["f12"] = Decimal("3.00")
 
-    chosen, reason = select_accumulator(legs, prices, Decimal("2.73"), Decimal("5.86"))
+    chosen, reason, complete = select_accumulator(legs, prices, Decimal("2.73"), Decimal("5.86"))
     assert reason == "qualified"
     assert [leg.fixture_id for leg in chosen] == ["f12"]
 
@@ -307,7 +314,7 @@ def test_more_than_twelve_legs_still_forms_pairs():
     legs = [ranked_leg(f"g{i}", 0.90 - 0.005 * i) for i in range(14)]
     prices = {f"g{i}": Decimal("1.70") for i in range(14)}
 
-    chosen, reason = select_accumulator(legs, prices, Decimal("2.73"), Decimal("5.86"))
+    chosen, reason, complete = select_accumulator(legs, prices, Decimal("2.73"), Decimal("5.86"))
     assert reason == "qualified"
     assert len(chosen) == 2
 
@@ -316,7 +323,7 @@ def test_fifteen_legs_that_cannot_reach_the_floor_say_below():
     legs = [ranked_leg(f"h{i}", 0.90) for i in range(15)]
     prices = {f"h{i}": Decimal("1.05") for i in range(15)}
 
-    chosen, reason = select_accumulator(legs, prices, Decimal("2.73"), Decimal("5.86"))
+    chosen, reason, complete = select_accumulator(legs, prices, Decimal("2.73"), Decimal("5.86"))
     assert chosen == []
     assert reason == "odds_below_minimum"
 
@@ -325,7 +332,7 @@ def test_thirteen_legs_all_above_the_cap_say_above():
     legs = [ranked_leg(f"k{i}", 0.90) for i in range(13)]
     prices = {f"k{i}": Decimal("6.50") for i in range(13)}
 
-    chosen, reason = select_accumulator(legs, prices, Decimal("2.73"), Decimal("5.86"))
+    chosen, reason, complete = select_accumulator(legs, prices, Decimal("2.73"), Decimal("5.86"))
     assert chosen == []
     assert reason == "odds_above_maximum"
 
@@ -335,6 +342,113 @@ def test_thirteen_legs_that_straddle_the_band_say_mixed():
     legs = [ranked_leg(f"m{i}", 0.90) for i in range(13)]
     prices = {f"m{i}": Decimal("2.50") for i in range(13)}
 
-    chosen, reason = select_accumulator(legs, prices, Decimal("2.73"), Decimal("5.86"))
+    chosen, reason, complete = select_accumulator(legs, prices, Decimal("2.73"), Decimal("5.86"))
     assert chosen == []
     assert reason == "no_accumulator_in_band"
+
+
+# ------------------------------------------------- exhaustive search
+# The former ranking cut could discard a valid pair or triple and then blame
+# the band. Every size is now searched across every priced qualifier.
+
+def test_fourteen_leg_counterexample_finds_the_pair():
+    strong = [L(f"s{i}", round(0.90 - 0.01 * i, 4)) for i in range(12)]
+    weak = [L("w0", 0.75), L("w1", 0.74)]
+    prices = {leg.fixture_id: Decimal("1.10") for leg in strong}
+    prices.update({"w0": Decimal("1.70"), "w1": Decimal("1.70")})
+
+    chosen, reason, complete = select_accumulator(strong + weak, prices, MIN, MAX)
+    assert reason == "qualified"
+    assert sorted(leg.fixture_id for leg in chosen) == ["w0", "w1"]
+    assert complete is True
+
+
+def test_fourteen_leg_counterexample_is_order_independent():
+    strong = [L(f"s{i}", round(0.90 - 0.01 * i, 4)) for i in range(12)]
+    weak = [L("w0", 0.75), L("w1", 0.74)]
+    prices = {leg.fixture_id: Decimal("1.10") for leg in strong}
+    prices.update({"w0": Decimal("1.70"), "w1": Decimal("1.70")})
+
+    a = select_accumulator(strong + weak, prices, MIN, MAX)
+    b = select_accumulator(weak + strong, prices, MIN, MAX)
+    assert a[1] == b[1] == "qualified"
+    assert [l.fixture_id for l in a[0]] == [l.fixture_id for l in b[0]]
+
+
+def test_a_valid_triple_outside_the_former_pool_is_found():
+    """Only the three weakest legs combine into the band: 1.45 cubed is 3.05."""
+    strong = [L(f"s{i}", round(0.90 - 0.01 * i, 4)) for i in range(12)]
+    weak = [L("t0", 0.76), L("t1", 0.75), L("t2", 0.74)]
+    prices = {leg.fixture_id: Decimal("1.10") for leg in strong}
+    prices.update({k: Decimal("1.45") for k in ("t0", "t1", "t2")})
+
+    chosen, reason, complete = select_accumulator(strong + weak, prices, MIN, MAX)
+    assert reason == "qualified"
+    assert sorted(leg.fixture_id for leg in chosen) == ["t0", "t1", "t2"]
+    assert complete is True
+
+
+def test_no_valid_combination_is_reported_as_mixed():
+    legs = [L("a", 0.85), L("b", 0.84)]
+    prices = {"a": Decimal("2.50"), "b": Decimal("2.50")}
+    chosen, reason, complete = select_accumulator(legs, prices, MIN, MAX)
+    assert chosen == []
+    assert reason == "no_accumulator_in_band"
+    assert complete is True
+
+
+def test_deterministic_across_input_orderings():
+    import random
+    legs = [L(f"d{i}", round(0.95 - 0.02 * i, 4)) for i in range(9)]
+    prices = {leg.fixture_id: Decimal(str(round(1.30 + 0.07 * i, 2)))
+              for i, leg in enumerate(legs)}
+    baseline = select_accumulator(list(legs), prices, MIN, MAX)
+    for seed in range(6):
+        shuffled = list(legs)
+        random.Random(seed).shuffle(shuffled)
+        got = select_accumulator(shuffled, prices, MIN, MAX)
+        assert got[1] == baseline[1]
+        assert [l.fixture_id for l in got[0]] == [l.fixture_id for l in baseline[0]]
+
+
+def test_an_incomplete_search_says_so_and_claims_no_band_verdict():
+    legs = [L(f"c{i}", round(0.95 - 0.01 * i, 4)) for i in range(30)]
+    prices = {leg.fixture_id: Decimal("1.10") for leg in legs}
+    chosen, reason, complete = select_accumulator(
+        legs, prices, MIN, MAX, combination_cap=10)
+    assert chosen == []
+    assert reason == "search_incomplete"
+    assert complete is False
+
+
+# ------------------------------------------------- provisional ratings
+
+def test_candidate_with_a_fallback_side_is_provisional():
+    rated = Candidate("a", "H", "A", "PL", "2026-11-29T15:00:00Z",
+                      {"home_win": 0.6, "draw": 0.25, "away_win": 0.15},
+                      home_rated=True, away_rated=True)
+    mixed = Candidate("b", "H", "A", "PL", "2026-11-29T15:00:00Z",
+                      {"home_win": 0.6, "draw": 0.25, "away_win": 0.15},
+                      home_rated=False, away_rated=False)
+    out = svc.evaluate_today([rated, mixed], {})
+    flags = {c["fixture_id"]: c["provisional"] for c in out["candidates"]}
+    assert flags == {"a": False, "b": True}
+
+
+def test_all_provisional_candidates_get_their_own_reason():
+    """Both sides unrated is a missing-rating day, not a threshold failure."""
+    out = svc.evaluate_today(
+        [Candidate("p", "H", "A", "PL", "2026-11-29T15:00:00Z",
+                   {"home_win": 0.407, "draw": 0.25, "away_win": 0.343},
+                   home_rated=False, away_rated=False)], {})
+    assert out["state"] == "no_qualified_selection"
+    assert out["reason"] == "provisional_candidates"
+    assert out["candidates"][0]["provisional"] is True
+
+
+def test_rated_candidates_still_report_the_threshold_reason():
+    out = svc.evaluate_today(
+        [Candidate("r", "H", "A", "PL", "2026-11-29T15:00:00Z",
+                   {"home_win": 0.407, "draw": 0.25, "away_win": 0.343})], {})
+    assert out["reason"] == "no_eligible_selections"
+    assert out["candidates"][0]["provisional"] is False

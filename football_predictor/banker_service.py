@@ -31,6 +31,8 @@ from banker_records import (
 from banker_selection import (
     MAX_LEGS,
     REASON_NO_ACCUMULATOR_IN_BAND,
+    REASON_PROVISIONAL_CANDIDATES,
+    REASON_SEARCH_INCOMPLETE,
     REASON_NO_FIXTURES,
     REASON_NO_VERIFIED_ODDS,
     REASON_ODDS_ABOVE,
@@ -66,7 +68,7 @@ INDEPENDENCE_LABEL = "unvalidated independence-based estimate"
 #: strip something. Everything the interface needs is here; nothing else is.
 PUBLIC_LEG_FIELDS = frozenset({
     "fixture_id", "home_team", "away_team", "competition",
-    "kickoff_utc", "selection", "model_probability",
+    "kickoff_utc", "selection", "model_probability", "provisional",
 })
 
 PUBLIC_RECORD_FIELDS = frozenset({
@@ -89,6 +91,7 @@ PUBLIC_PAYLOAD_FIELDS = frozenset({
     "history", "performance", "quarantined_records",
     "legs", "candidates", "evaluated", "eligible", "threshold", "max_legs",
     "independence_estimate", "competitions_checked", "competitions_failed",
+    "search_complete",
 })
 
 #: Fields that may never appear in a public response, whatever any flag,
@@ -259,6 +262,7 @@ def _legs_payload(legs):
             "kickoff_utc": leg.kickoff_utc,
             "selection": leg.selection,
             "model_probability": leg.model_probability,
+            "provisional": leg.provisional,
         }
         for leg in legs
     ]
@@ -291,16 +295,23 @@ def evaluate_today(candidates, quotes_by_fixture=None, threshold=THRESHOLD,
         "candidates": [],
         "combined_odds": None,
         "independence_estimate": None,
+        "search_complete": True,
     }
 
     if not result.qualified:
         # An empty calendar is a determinable answer ("nothing on"), not missing
         # data, so it is a no-selection day rather than an unavailable one. The
         # strongest predictions ride along so the card can explain itself.
+        shown = result.predictions[:MAX_CANDIDATES]
+        reason = result.reason
+        # When every prediction on offer rests on a default rating, the honest
+        # obstacle is the missing rating, not the probability threshold.
+        if shown and all(leg.provisional for leg in shown):
+            reason = REASON_PROVISIONAL_CANDIDATES
         base.update({
             "state": STATE_NO_SELECTION,
-            "reason": result.reason,
-            "candidates": _legs_payload(result.predictions[:MAX_CANDIDATES]),
+            "reason": reason,
+            "candidates": _legs_payload(shown),
         })
         return base
 
@@ -318,19 +329,24 @@ def evaluate_today(candidates, quotes_by_fixture=None, threshold=THRESHOLD,
             continue
         prices[leg.fixture_id] = quote.decimal_odds
 
-    chosen, reason = select_accumulator(
+    chosen, reason, complete = select_accumulator(
         result.ranked, prices, MIN_COMBINED, MAX_COMBINED,
         max_legs=max_legs, min_legs=min_legs,
     )
+    base["search_complete"] = complete
 
     if not chosen:
         # A qualifier with no usable price is the binding constraint: the band
         # verdict could change once its price arrives, so it is reported as
         # missing odds rather than as a failed band check.
         missing_odds = len(result.ranked) > len(prices)
-        effective = (REASON_NO_VERIFIED_ODDS
-                     if reason == REASON_NO_VERIFIED_ODDS or missing_odds
-                     else reason)
+        # An incomplete search must never be dressed as a band verdict.
+        if reason == REASON_SEARCH_INCOMPLETE:
+            effective = REASON_SEARCH_INCOMPLETE
+        else:
+            effective = (REASON_NO_VERIFIED_ODDS
+                         if reason == REASON_NO_VERIFIED_ODDS or missing_odds
+                         else reason)
         base.update({
             "state": (STATE_UNAVAILABLE if effective == REASON_NO_VERIFIED_ODDS
                       else STATE_NO_SELECTION),
