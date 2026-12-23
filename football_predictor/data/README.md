@@ -2,21 +2,25 @@
 
 A snapshot of `ratings.json`, used to seed a deployment that has no persistent
 disk. It is **not** invented data: it is the output of this project's own
-`elo.update_ratings()` after replaying **306 finished Bundesliga matches** from
-the 2025/26 season, in chronological order.
+`elo.update_ratings()` after replaying **160 finished Premier League matches**
+from the 2026/27 season, in chronological order.
 
 Provenance:
 
-- Source results: `https://api.openligadb.de/getmatchdata/bl1/2025` (public, no key)
-- Only matches with `matchIsFinished` and a final result (`resultTypeID == 2`)
+- Source results: `https://api.football-data.org/v4/competitions/PL/matches`
+  (free tier, `X-Auth-Token` header)
+- Range: 2026-08-01 to 2026-12-23, only matches with status `FINISHED` and a
+  full-time score
 - Each result applied through `elo.update_ratings()`, the same function
   `main.py record` calls, with the same `K_FACTOR` and `HOME_ADVANTAGE`
+- Covers all 20 clubs in the current top flight, so no fixture falls back to
+  `DEFAULT_RATING`
 
 To regenerate with your own competition, use the CLI against football-data.org:
 
 ```bash
 export FOOTBALL_DATA_API_KEY=...
-python3 main.py backfill 2025-08-01 2026-05-31 --competition BL1
+python3 main.py backfill 2026-08-01 2026-12-23 --competition PL
 cp ratings.json data/ratings_snapshot.json
 ```
 
