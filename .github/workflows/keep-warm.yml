@@ -1,0 +1,39 @@
+# Keeps the Render free-tier web service for MatchLab from spinning down.
+# Render stops a free web service after ~15 minutes without traffic, so the
+# next visitor waits 20-50s for a cold start. A request every 5 minutes keeps
+# the instance running.
+#
+# Runs on GitHub's scheduler (free for public repos). Note that GitHub can
+# delay scheduled runs under load, and disables schedules in repositories
+# with no activity for 60 days; any push re-enables it.
+
+name: Keep Render site awake
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-warm
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the MatchLab health endpoint
+        run: |
+          set -u
+          url="https://football-predictor-preview.onrender.com/api/health"
+          code=$(curl -s -o health.json -w '%{http_code}' --max-time 90 "$url" || echo 000)
+          echo "HTTP $code from $url"
+          cat health.json 2>/dev/null || true
+          echo
+          if [ "$code" != "200" ]; then
+            echo "Site did not answer 200 (got $code)." >&2
+            exit 1
+          fi
