@@ -15,6 +15,7 @@ from db_support import requires_postgres, temporary_schema
 pytestmark = requires_postgres
 
 KICKOFF = datetime(2026, 8, 21, 19, 0, tzinfo=timezone.utc)
+BASELINE = datetime(2026, 8, 1, 0, 0, tzinfo=timezone.utc)
 
 
 def _seed(repo: RatingsRepository, ratings=None):
@@ -24,6 +25,8 @@ def _seed(repo: RatingsRepository, ratings=None):
         source_kind="snapshot",
         source_path="tests/fixture.json",
         source_sha256="a" * 64,
+        baseline_as_of=BASELINE,
+        as_of_source="argument",
     )
 
 
@@ -290,3 +293,55 @@ def test_missing_database_url_is_a_configuration_error(monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     with pytest.raises(DatabaseNotConfigured):
         database_url()
+
+
+def test_a_write_is_durable_even_after_a_read_in_the_same_session():
+    """Regression: a read opens an implicit transaction; the write must still commit.
+
+    Before the fix, `with conn.transaction()` inside that implicit transaction was
+    only a SAVEPOINT, so closing the session discarded the fixture, the history row
+    and the rating change while every in-session assertion still passed.
+    """
+    from datetime import datetime, timezone
+
+    import psycopg
+    from psycopg.rows import dict_row
+
+    from db import migrate as migrations
+    from db.repository import RatingsRepository
+    from db_support import temporary_schema, test_dsn
+
+    with temporary_schema() as (conn, schema):
+        migrations.migrate(conn)
+        repo = RatingsRepository(conn)
+        _seed(repo)
+
+        repo.get_ratings()  # opens an implicit transaction
+        outcome = repo.apply_fixture_result(
+            provider_fixture_id="fd-durable",
+            competition="PL",
+            utc_date=datetime(2026, 9, 1, 12, 0, tzinfo=timezone.utc),
+            home_team="Arsenal FC",
+            away_team="Chelsea FC",
+            home_goals=2,
+            away_goals=0,
+            result="home_win",
+        )
+        assert outcome.applied is True
+        repo.close()  # close without an explicit commit, as a real script does
+
+        fresh = psycopg.connect(test_dsn(), row_factory=dict_row)
+        try:
+            fresh.execute(f'SET search_path TO "{schema}"')
+            with fresh.cursor() as cur:
+                cur.execute("SELECT count(*) AS n FROM fixtures")
+                assert cur.fetchone()["n"] == 1
+                cur.execute("SELECT count(*) AS n FROM rating_updates")
+                assert cur.fetchone()["n"] == 1
+                cur.execute(
+                    "SELECT r.matches_applied FROM ratings r JOIN teams t ON t.id = r.team_id "
+                    "WHERE t.canonical_name = 'Arsenal FC'"
+                )
+                assert cur.fetchone()["matches_applied"] == 1
+        finally:
+            fresh.close()

@@ -23,8 +23,10 @@ prediction built on invented ratings is worse than a visible failure.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
 
@@ -47,6 +49,7 @@ class ImportOutcome:
     refreshed: int
     preserved: int
     team_count: int
+    baseline_as_of: datetime | None = None
 
     def summary(self) -> str:
         return (
@@ -58,7 +61,15 @@ class ImportOutcome:
 
 @dataclass(frozen=True)
 class ApplyOutcome:
-    """What one fixture application did."""
+    """What one fixture application did.
+
+    `reason` is one of:
+      applied            ratings moved
+      already_applied    identical re-fetch of a fixture already counted
+      correction_pending the provider sent different data for a fixture that has
+                         already moved ratings; recorded for manual review and
+                         deliberately NOT applied
+    """
 
     applied: bool
     fixture_id: int
@@ -67,6 +78,22 @@ class ApplyOutcome:
     home_rating_after: float | None = None
     away_rating_before: float | None = None
     away_rating_after: float | None = None
+    correction_id: int | None = None
+    changed_fields: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class CorrectionRecord:
+    """One queued difference for a fixture that already moved ratings."""
+
+    id: int
+    fixture_id: int
+    provider_fixture_id: str
+    status: str
+    changed_fields: tuple[str, ...]
+    detected_at: datetime
+    note: str | None = None
+    created: bool = True
 
 
 @dataclass(frozen=True)
@@ -90,6 +117,40 @@ class HealthReport:
         )
 
 
+#: Columns that feed a prediction. Once a fixture has moved ratings these are
+#: frozen; a difference is queued for review instead of being written.
+PROTECTED_FIXTURE_FIELDS = (
+    "competition",
+    "season",
+    "matchday",
+    "utc_date",
+    "status",
+    "home_team_id",
+    "away_team_id",
+    "home_goals",
+    "away_goals",
+    "result",
+)
+
+
+def diff_fixture(stored: dict[str, Any], incoming: dict[str, Any]) -> tuple[str, ...]:
+    """Which protected fields differ between the stored row and the provider.
+
+    Only fields that feed a prediction are compared. `raw` and `updated_at` are
+    allowed to change on a re-fetch: a provider adding a field to its payload is
+    not a correction.
+    """
+    changed = []
+    for field in PROTECTED_FIXTURE_FIELDS:
+        if stored.get(field) != incoming.get(field):
+            changed.append(field)
+    return tuple(changed)
+
+
+class FixtureBeforeBaseline(validation.ValidationError):
+    """The fixture is on or before the baseline cutoff and must not be replayed."""
+
+
 class RatingsRepository:
     """Storage for teams, ratings, fixtures and rating history."""
 
@@ -107,6 +168,23 @@ class RatingsRepository:
             self.conn.close()
         except psycopg.Error:
             pass
+
+    def _clean_transaction(self) -> None:
+        """Commit any ambient transaction before starting a write.
+
+        psycopg opens an implicit transaction on the first statement of a
+        session. Inside one, `with conn.transaction()` is only a SAVEPOINT, so a
+        later `close()` discards everything the repository just did. That is a
+        silent data-loss trap: a read followed by a write in the same session
+        would look successful and persist nothing.
+
+        Each public write therefore starts from a clean transaction and is
+        atomic and durable on its own. Callers do not get to wrap several
+        repository writes in one transaction; the repository is the unit of
+        atomicity by design.
+        """
+        if not self.conn.closed:
+            self.conn.commit()
 
     def __enter__(self) -> "RatingsRepository":
         return self
@@ -171,7 +249,8 @@ class RatingsRepository:
                 cur.execute(
                     "SELECT t.canonical_name, r.rating, r.baseline_rating, "
                     "       r.matches_applied, r.baseline_import_id, "
-                    "       i.source_kind, i.source_path, i.source_sha256, i.imported_at "
+                    "       i.source_kind, i.source_path, i.source_sha256, i.imported_at, "
+                    "       i.baseline_as_of, i.as_of_source "
                     "FROM ratings r "
                     "JOIN teams t ON t.id = r.team_id "
                     "LEFT JOIN rating_imports i ON i.id = r.baseline_import_id "
@@ -275,9 +354,16 @@ class RatingsRepository:
         source_kind: str,
         source_path: str,
         source_sha256: str,
+        baseline_as_of: datetime,
+        as_of_source: str = "argument",
         metadata: dict[str, Any] | None = None,
     ) -> ImportOutcome:
         """Seed baseline ratings, preserving anything already updated.
+
+        `baseline_as_of` is the instant the snapshot is effective from, which is
+        not the import time: a file generated in December can be imported in
+        January. It is required, because a baseline without a cutoff cannot tell
+        the updater which fixtures have already been counted.
 
         Re-importing the same file (same sha256) is a no-op. A team whose rating
         has already been moved by a result is never overwritten: it is counted as
@@ -287,9 +373,25 @@ class RatingsRepository:
             raise validation.ValidationError(
                 f"source_kind must be snapshot, ratings_file or manual, got {source_kind!r}"
             )
+        if as_of_source not in ("sidecar", "argument"):
+            raise validation.ValidationError(
+                f"as_of_source must be sidecar or argument, got {as_of_source!r}"
+            )
+        if not isinstance(baseline_as_of, datetime):
+            raise validation.ValidationError(
+                "baseline_as_of is required and must be a datetime "
+                f"(got {type(baseline_as_of).__name__})"
+            )
+        if baseline_as_of.tzinfo is None:
+            raise validation.ValidationError("baseline_as_of must be timezone-aware")
+        if baseline_as_of > utc_now():
+            raise validation.ValidationError(
+                f"baseline_as_of {baseline_as_of.isoformat()} is in the future"
+            )
         cleaned = validation.validate_ratings(ratings)
 
         try:
+            self._clean_transaction()
             with self.conn.transaction():
                 with self.conn.cursor() as cur:
                     cur.execute(
@@ -298,6 +400,11 @@ class RatingsRepository:
                     )
                     existing = cur.fetchone()
                     if existing:
+                        cur.execute(
+                            "SELECT baseline_as_of FROM rating_imports WHERE id = %s",
+                            (existing["id"],),
+                        )
+                        existing_as_of = cur.fetchone()["baseline_as_of"]
                         return ImportOutcome(
                             import_id=int(existing["id"]),
                             created=False,
@@ -305,18 +412,22 @@ class RatingsRepository:
                             refreshed=0,
                             preserved=0,
                             team_count=int(existing["team_count"]),
+                            baseline_as_of=existing_as_of,
                         )
 
                     cur.execute(
                         "INSERT INTO rating_imports "
-                        "(source_kind, source_path, source_sha256, team_count, metadata) "
-                        "VALUES (%s, %s, %s, %s, %s) RETURNING id",
+                        "(source_kind, source_path, source_sha256, team_count, metadata, "
+                        " baseline_as_of, as_of_source) "
+                        "VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id",
                         (
                             source_kind,
                             source_path,
                             source_sha256,
                             len(cleaned),
                             psycopg.types.json.Jsonb(metadata or {}),
+                            baseline_as_of,
+                            as_of_source,
                         ),
                     )
                     import_id = int(cur.fetchone()["id"])
@@ -364,6 +475,7 @@ class RatingsRepository:
                         refreshed=refreshed,
                         preserved=preserved,
                         team_count=len(cleaned),
+                        baseline_as_of=baseline_as_of,
                     )
         except psycopg.Error as exc:
             raise DatabaseUnavailable(f"Baseline import failed: {exc}") from exc
@@ -386,8 +498,19 @@ class RatingsRepository:
     ) -> ApplyOutcome:
         """Apply one finished fixture to both ratings, exactly once.
 
-        Returns `applied=False, reason="already_applied"` when the fixture was
-        processed before, so a retried or duplicated job is harmless.
+        Three outcomes, and only one of them writes a rating:
+
+        * `applied` — the fixture is new (or was stored but never counted), so the
+          ratings move and a history row is written.
+        * `already_applied` — an identical re-fetch. Nothing changes.
+        * `correction_pending` — the provider sent a different score, result,
+          kickoff or set of teams for a fixture that has already moved ratings.
+          The stored fixture and the ratings are left exactly as they were and the
+          difference is queued in `fixture_corrections` for a human. Phase 1 never
+          reverses a rating automatically.
+
+        A fixture on or before the baseline cutoff is refused outright: it is
+        already inside the imported ratings, so applying it would count it twice.
         """
         fixture_key = validation.validate_fixture_id(provider_fixture_id)
         home = validation.clean_team_name(home_team)
@@ -405,37 +528,105 @@ class RatingsRepository:
         )
 
         try:
+            self._clean_transaction()
             with self.conn.transaction():
                 with self.conn.cursor() as cur:
+                    cutoff = self._baseline_cutoff(cur)
+                    if cutoff and utc_date <= cutoff["baseline_as_of"]:
+                        raise FixtureBeforeBaseline(
+                            f"fixture {fixture_key} kicked off {utc_date.isoformat()}, on or "
+                            f"before the baseline cutoff {cutoff['baseline_as_of'].isoformat()} "
+                            f"(import {cutoff['import_id']}); its result is already reflected in "
+                            "the baseline ratings"
+                        )
+
                     team_ids = self._ensure_teams(cur, (home, away))
+                    incoming = {
+                        "competition": competition,
+                        "season": season,
+                        "matchday": matchday,
+                        "utc_date": utc_date,
+                        "status": "FINISHED",
+                        "home_team_id": team_ids[home],
+                        "away_team_id": team_ids[away],
+                        "home_goals": home_goals,
+                        "away_goals": away_goals,
+                        "result": result,
+                    }
 
                     cur.execute(
-                        "INSERT INTO fixtures (provider_fixture_id, competition, season, "
-                        "  matchday, utc_date, status, home_team_id, away_team_id, "
-                        "  home_goals, away_goals, result, raw, updated_at) "
-                        "VALUES (%s, %s, %s, %s, %s, 'FINISHED', %s, %s, %s, %s, %s, %s, now()) "
-                        "ON CONFLICT (provider_fixture_id) DO UPDATE SET "
-                        "  competition = EXCLUDED.competition, season = EXCLUDED.season, "
-                        "  matchday = EXCLUDED.matchday, utc_date = EXCLUDED.utc_date, "
-                        "  status = EXCLUDED.status, home_goals = EXCLUDED.home_goals, "
-                        "  away_goals = EXCLUDED.away_goals, result = EXCLUDED.result, "
-                        "  raw = EXCLUDED.raw, updated_at = now() "
-                        "RETURNING id",
-                        (
-                            fixture_key,
-                            competition,
-                            season,
-                            matchday,
-                            utc_date,
-                            team_ids[home],
-                            team_ids[away],
-                            home_goals,
-                            away_goals,
-                            result,
-                            psycopg.types.json.Jsonb(raw or {}),
-                        ),
+                        "SELECT f.id, f.provider_fixture_id, f.competition, f.season, f.matchday, "
+                        "       f.utc_date, f.status, f.home_team_id, f.away_team_id, "
+                        "       f.home_goals, f.away_goals, f.result, "
+                        "       EXISTS (SELECT 1 FROM rating_updates u WHERE u.fixture_id = f.id) "
+                        "         AS processed "
+                        "FROM fixtures f WHERE f.provider_fixture_id = %s FOR UPDATE",
+                        (fixture_key,),
                     )
-                    fixture_id = int(cur.fetchone()["id"])
+                    existing = cur.fetchone()
+
+                    if existing and existing["processed"]:
+                        changed = diff_fixture(existing, incoming)
+                        if not changed:
+                            return ApplyOutcome(
+                                applied=False,
+                                fixture_id=int(existing["id"]),
+                                reason="already_applied",
+                            )
+                        correction = self._queue_correction(cur, existing, incoming, changed)
+                        return ApplyOutcome(
+                            applied=False,
+                            fixture_id=int(existing["id"]),
+                            reason="correction_pending",
+                            correction_id=correction.id,
+                            changed_fields=correction.changed_fields,
+                        )
+
+                    if existing:
+                        # Stored but never counted (for example a scheduled fixture
+                        # that has now been played), so refreshing it is safe.
+                        fixture_id = int(existing["id"])
+                        cur.execute(
+                            "UPDATE fixtures SET competition = %s, season = %s, matchday = %s, "
+                            "  utc_date = %s, status = 'FINISHED', home_team_id = %s, "
+                            "  away_team_id = %s, home_goals = %s, away_goals = %s, result = %s, "
+                            "  raw = %s, updated_at = now() WHERE id = %s",
+                            (
+                                competition,
+                                season,
+                                matchday,
+                                utc_date,
+                                team_ids[home],
+                                team_ids[away],
+                                home_goals,
+                                away_goals,
+                                result,
+                                psycopg.types.json.Jsonb(raw or {}),
+                                fixture_id,
+                            ),
+                        )
+                    else:
+                        cur.execute(
+                            "INSERT INTO fixtures (provider_fixture_id, competition, season, "
+                            "  matchday, utc_date, status, home_team_id, away_team_id, "
+                            "  home_goals, away_goals, result, raw, updated_at) "
+                            "VALUES (%s, %s, %s, %s, %s, 'FINISHED', %s, %s, %s, %s, %s, %s, now()) "
+                            "RETURNING id",
+                            (
+                                fixture_key,
+                                competition,
+                                season,
+                                matchday,
+                                utc_date,
+                                team_ids[home],
+                                team_ids[away],
+                                home_goals,
+                                away_goals,
+                                result,
+                                psycopg.types.json.Jsonb(raw or {}),
+                            ),
+                        )
+                        fixture_id = int(cur.fetchone()["id"])
 
                     # Claim the fixture. This is the exactly-once gate.
                     cur.execute(
@@ -521,6 +712,183 @@ class RatingsRepository:
                     )
         except psycopg.Error as exc:
             raise DatabaseUnavailable(f"Applying fixture {fixture_key} failed: {exc}") from exc
+
+    # -- baseline cutoff ---------------------------------------------------
+
+    def _baseline_cutoff(self, cur: psycopg.Cursor) -> dict[str, Any] | None:
+        cur.execute(
+            "SELECT id, baseline_as_of, source_path, source_kind FROM rating_imports "
+            "WHERE baseline_as_of IS NOT NULL "
+            "ORDER BY baseline_as_of DESC, id DESC LIMIT 1"
+        )
+        row = cur.fetchone()
+        if not row:
+            return None
+        return {
+            "import_id": int(row["id"]),
+            "baseline_as_of": row["baseline_as_of"],
+            "source_path": row["source_path"],
+            "source_kind": row["source_kind"],
+        }
+
+    def baseline_cutoff(self) -> dict[str, Any] | None:
+        """The effective date of the newest baseline import, or None.
+
+        Phase 2 must only apply fixtures with `utc_date` strictly after this
+        instant. Returns None only when no baseline has been imported at all.
+        """
+        try:
+            with self.conn.cursor() as cur:
+                return self._baseline_cutoff(cur)
+        except psycopg.Error as exc:
+            raise DatabaseUnavailable(f"Could not read the baseline cutoff: {exc}") from exc
+
+    def unprocessed_fixtures_after_baseline(self, limit: int = 500) -> list[dict[str, Any]]:
+        """Stored, finished fixtures after the cutoff that have not been applied.
+
+        This is the query the Phase 2 updater will run. It deliberately does not
+        include fixtures on or before the cutoff, because their results are
+        already inside the baseline ratings.
+        """
+        if limit < 1 or limit > 10000:
+            raise validation.ValidationError("limit must be between 1 and 10000")
+        try:
+            with self.conn.cursor() as cur:
+                cutoff = self._baseline_cutoff(cur)
+                as_of = cutoff["baseline_as_of"] if cutoff else None
+                cur.execute(
+                    "SELECT f.id, f.provider_fixture_id, f.competition, f.season, f.matchday, "
+                    "       f.utc_date, f.home_goals, f.away_goals, f.result, "
+                    "       ht.canonical_name AS home_team, at.canonical_name AS away_team "
+                    "FROM fixtures f "
+                    "JOIN teams ht ON ht.id = f.home_team_id "
+                    "JOIN teams at ON at.id = f.away_team_id "
+                    "LEFT JOIN fixture_processing p ON p.fixture_id = f.id "
+                    "WHERE f.result IS NOT NULL AND p.fixture_id IS NULL "
+                    "  AND (%s::timestamptz IS NULL OR f.utc_date > %s::timestamptz) "
+                    "ORDER BY f.utc_date LIMIT %s",
+                    (as_of, as_of, limit),
+                )
+                return [dict(row) for row in cur.fetchall()]
+        except psycopg.Error as exc:
+            raise DatabaseUnavailable(f"Could not list unprocessed fixtures: {exc}") from exc
+
+    # -- corrections -------------------------------------------------------
+
+    def _queue_correction(
+        self,
+        cur: psycopg.Cursor,
+        stored: dict[str, Any],
+        incoming: dict[str, Any],
+        changed: tuple[str, ...],
+    ) -> CorrectionRecord:
+        """Record a difference for review. Never touches fixtures or ratings."""
+        stored_snapshot = {
+            field: (stored[field].isoformat() if isinstance(stored[field], datetime) else stored[field])
+            for field in PROTECTED_FIXTURE_FIELDS
+        }
+        incoming_snapshot = {
+            field: (
+                incoming[field].isoformat()
+                if isinstance(incoming[field], datetime)
+                else incoming[field]
+            )
+            for field in PROTECTED_FIXTURE_FIELDS
+        }
+        fingerprint = hashlib.sha256(
+            json.dumps(incoming_snapshot, sort_keys=True, default=str).encode("utf-8")
+        ).hexdigest()
+
+        cur.execute(
+            "INSERT INTO fixture_corrections "
+            "(fixture_id, changed_fields, stored, incoming, fingerprint) "
+            "VALUES (%s, %s, %s, %s, %s) "
+            "ON CONFLICT (fixture_id, fingerprint) DO NOTHING "
+            "RETURNING id, detected_at, status",
+            (
+                int(stored["id"]),
+                list(changed),
+                psycopg.types.json.Jsonb(stored_snapshot),
+                psycopg.types.json.Jsonb(incoming_snapshot),
+                fingerprint,
+            ),
+        )
+        row = cur.fetchone()
+        created = row is not None
+        if not created:
+            # Same payload reported again: return the row already queued.
+            cur.execute(
+                "SELECT id, detected_at, status FROM fixture_corrections "
+                "WHERE fixture_id = %s AND fingerprint = %s",
+                (int(stored["id"]), fingerprint),
+            )
+            row = cur.fetchone()
+        return CorrectionRecord(
+            id=int(row["id"]),
+            fixture_id=int(stored["id"]),
+            provider_fixture_id=str(stored["provider_fixture_id"]),
+            status=str(row["status"]),
+            changed_fields=changed,
+            detected_at=row["detected_at"],
+            created=created,
+        )
+
+    def list_corrections(self, status: str | None = "pending", limit: int = 100) -> list[CorrectionRecord]:
+        """Queued corrections, newest first. Defaults to the pending ones."""
+        if status is not None and status not in ("pending", "acknowledged", "rejected"):
+            raise validation.ValidationError(
+                f"status must be pending, acknowledged, rejected or None, got {status!r}"
+            )
+        try:
+            with self.conn.cursor() as cur:
+                cur.execute(
+                    "SELECT c.id, c.fixture_id, f.provider_fixture_id, c.status, "
+                    "       c.changed_fields, c.detected_at, c.note "
+                    "FROM fixture_corrections c "
+                    "JOIN fixtures f ON f.id = c.fixture_id "
+                    "WHERE (%s::text IS NULL OR c.status = %s::text) "
+                    "ORDER BY c.detected_at DESC, c.id DESC LIMIT %s",
+                    (status, status, limit),
+                )
+                return [
+                    CorrectionRecord(
+                        id=int(row["id"]),
+                        fixture_id=int(row["fixture_id"]),
+                        provider_fixture_id=row["provider_fixture_id"],
+                        status=row["status"],
+                        changed_fields=tuple(row["changed_fields"]),
+                        detected_at=row["detected_at"],
+                        note=row["note"],
+                    )
+                    for row in cur.fetchall()
+                ]
+        except psycopg.Error as exc:
+            raise DatabaseUnavailable(f"Could not list corrections: {exc}") from exc
+
+    def resolve_correction(self, correction_id: int, status: str, note: str | None = None) -> bool:
+        """Mark a correction acknowledged or rejected.
+
+        This records the review decision only. It does not change the fixture, the
+        ratings or the history: applying a correction needs a designed reversal
+        path, which Phase 1 deliberately does not have.
+        """
+        if status not in ("acknowledged", "rejected"):
+            raise validation.ValidationError(
+                f"status must be acknowledged or rejected, got {status!r}"
+            )
+        try:
+            self._clean_transaction()
+            with self.conn.transaction():
+                with self.conn.cursor() as cur:
+                    cur.execute(
+                        "UPDATE fixture_corrections SET status = %s, note = %s, "
+                        "reviewed_at = now() WHERE id = %s AND status = 'pending' "
+                        "RETURNING id",
+                        (status, note, correction_id),
+                    )
+                    return cur.fetchone() is not None
+        except psycopg.Error as exc:
+            raise DatabaseUnavailable(f"Could not resolve correction {correction_id}: {exc}") from exc
 
     def _ensure_teams(self, cur: psycopg.Cursor, names) -> dict[str, int]:
         """Insert any missing teams and return {name: team_id}."""

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +24,10 @@ from db import validation
 from db.repository import ImportOutcome, RatingsRepository
 
 DEFAULT_SNAPSHOT = Path(__file__).resolve().parent.parent / "data" / "ratings_snapshot.json"
-PROVENANCE_NAME = "ratings_provenance.json"
+#: Sidecars that may declare the snapshot's effective date. The first is the
+#: ratings-rebuild provenance file, the second is the one shipped with this work.
+SIDECAR_NAMES = ("ratings_provenance.json", "ratings_snapshot.meta.json")
+PROVENANCE_NAME = SIDECAR_NAMES[0]
 
 
 class ImportFileError(RuntimeError):
@@ -51,16 +55,64 @@ def read_ratings_file(path: Path) -> tuple[dict[str, Any], str]:
     return data, digest
 
 
+def _read_sidecars(path: Path) -> list[tuple[Path, dict[str, Any]]]:
+    """Every readable provenance sidecar sitting next to the ratings file."""
+    found: list[tuple[Path, dict[str, Any]]] = []
+    for name in SIDECAR_NAMES:
+        candidate = path.parent / name
+        if not candidate.is_file():
+            continue
+        try:
+            parsed = json.loads(candidate.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(parsed, dict):
+            found.append((candidate, parsed))
+    return found
+
+
 def _provenance_metadata(path: Path) -> dict[str, Any]:
-    """Attach ratings_provenance.json when it sits next to the ratings file."""
-    candidate = path.parent / PROVENANCE_NAME
-    if not candidate.is_file():
+    """Attach any provenance sidecar to the import metadata."""
+    sidecars = _read_sidecars(path)
+    if not sidecars:
         return {}
-    try:
-        parsed = json.loads(candidate.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return {"provenance_file": str(candidate), "provenance_parse_error": True}
-    return {"provenance_file": str(candidate), "provenance": parsed}
+    metadata: dict[str, Any] = {
+        "provenance_file": str(sidecars[0][0]),
+        "provenance": sidecars[0][1],
+    }
+    if len(sidecars) > 1:
+        metadata["provenance_files"] = [str(candidate) for candidate, _ in sidecars]
+    return metadata
+
+
+def parse_as_of(value: object) -> datetime:
+    """Accept an ISO-8601 string or a datetime; insist on a timezone."""
+    if isinstance(value, datetime):
+        parsed = value
+    elif isinstance(value, str):
+        text = value.strip().replace("Z", "+00:00")
+        try:
+            parsed = datetime.fromisoformat(text)
+        except ValueError as exc:
+            raise ImportFileError(f"baseline_as_of is not an ISO-8601 timestamp: {value!r}") from exc
+    else:
+        raise ImportFileError(
+            f"baseline_as_of must be an ISO-8601 string or datetime, got {type(value).__name__}"
+        )
+    if parsed.tzinfo is None:
+        raise ImportFileError(
+            f"baseline_as_of must include a timezone offset, got {value!r}"
+        )
+    return parsed
+
+
+def baseline_as_of_from_sidecar(path: Path) -> datetime | None:
+    """The snapshot's declared effective date, or None when no sidecar says."""
+    for _candidate, parsed in _read_sidecars(path):
+        for key in ("baseline_as_of", "as_of"):
+            if key in parsed:
+                return parse_as_of(parsed[key])
+    return None
 
 
 def import_ratings_file(
@@ -68,18 +120,42 @@ def import_ratings_file(
     path: Path | str = DEFAULT_SNAPSHOT,
     *,
     source_kind: str = "snapshot",
+    as_of: datetime | str | None = None,
 ) -> ImportOutcome:
-    """Validate, then import a ratings file. Raises before writing on bad data."""
+    """Validate, then import a ratings file. Raises before writing on bad data.
+
+    The baseline's effective date comes from the file's provenance sidecar. An
+    operator can supply `as_of` explicitly, which is recorded as coming from an
+    argument. There is no default: the import timestamp is never used in place of
+    the snapshot's real cutoff, because the updater relies on that cutoff to avoid
+    replaying results the baseline already contains.
+    """
     file_path = Path(path)
     ratings, digest = read_ratings_file(file_path)
 
     # Validate up front: a bad file must fail without touching the database.
     validation.validate_ratings(ratings)
 
+    if as_of is not None:
+        baseline_as_of = parse_as_of(as_of)
+        as_of_source = "argument"
+    else:
+        baseline_as_of = baseline_as_of_from_sidecar(file_path)
+        as_of_source = "sidecar"
+        if baseline_as_of is None:
+            raise ImportFileError(
+                f"{file_path.name} does not declare its effective date. Add "
+                '"baseline_as_of" to a provenance sidecar next to it '
+                f"({SIDECAR_NAMES[1]}), or pass --as-of explicitly. The import time "
+                "is not an acceptable substitute."
+            )
+
     metadata = {
         "filename": file_path.name,
         "bytes": file_path.stat().st_size,
         "sha256": digest,
+        "baseline_as_of": baseline_as_of.isoformat(),
+        "as_of_source": as_of_source,
         **_provenance_metadata(file_path),
     }
     return repo.import_baseline(
@@ -87,6 +163,8 @@ def import_ratings_file(
         source_kind=source_kind,
         source_path=str(file_path),
         source_sha256=digest,
+        baseline_as_of=baseline_as_of,
+        as_of_source=as_of_source,
         metadata=metadata,
     )
 

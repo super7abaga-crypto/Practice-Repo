@@ -1,7 +1,7 @@
 """Import tests: existing ratings arrive unchanged, with provenance, once."""
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -14,11 +14,19 @@ from db_support import SNAPSHOT, load_snapshot, requires_postgres
 
 pytestmark = requires_postgres
 
+AS_OF = datetime(2026, 8, 1, 0, 0, tzinfo=timezone.utc)
+
 
 def test_snapshot_is_readable_and_hashed():
     ratings, digest = read_ratings_file(SNAPSHOT)
     assert ratings == load_snapshot()
     assert len(digest) == 64
+    # the shipped snapshot declares its own effective date
+    from db.import_ratings import baseline_as_of_from_sidecar
+
+    assert baseline_as_of_from_sidecar(SNAPSHOT) == datetime(
+        2026, 12, 23, 13, 28, 0, tzinfo=timezone.utc
+    )
 
 
 def test_import_preserves_every_rating_exactly(store):
@@ -63,7 +71,9 @@ def test_reimporting_the_same_file_changes_nothing(store):
 def test_import_never_overwrites_a_rating_that_has_been_updated(store, tmp_path):
     """The core preservation rule: a moved rating is not reset by a re-import."""
     repo, _ = store
-    import_ratings_file(repo, SNAPSHOT)
+    # An early cutoff so the fixture below is legitimately replayable; the
+    # shipped snapshot's own cutoff is December and would (correctly) refuse it.
+    import_ratings_file(repo, SNAPSHOT, as_of=AS_OF)
 
     kickoff = datetime(2026, 8, 21, 19, 0, tzinfo=timezone.utc)
     repo.apply_fixture_result(
@@ -85,7 +95,7 @@ def test_import_never_overwrites_a_rating_that_has_been_updated(store, tmp_path)
     other = tmp_path / "ratings_snapshot.json"
     other.write_text(json.dumps(changed), encoding="utf-8")
 
-    outcome = import_ratings_file(repo, other)
+    outcome = import_ratings_file(repo, other, as_of=AS_OF)
     assert outcome.created is True
     assert outcome.preserved == 2, "only the two teams that played have moved"
     assert outcome.refreshed == len(changed) - 2
@@ -101,7 +111,7 @@ def test_import_refreshes_untouched_baselines(store, tmp_path):
     other = tmp_path / "ratings_snapshot.json"
     other.write_text(json.dumps(changed), encoding="utf-8")
 
-    outcome = import_ratings_file(repo, other)
+    outcome = import_ratings_file(repo, other, as_of=AS_OF)
     assert outcome.refreshed == len(changed)
     assert repo.get_rating("Arsenal FC") == 1555.5
     assert repo.get_rating_row("Arsenal FC")["baseline_rating"] == 1555.5
@@ -168,7 +178,10 @@ def test_provenance_sidecar_is_attached_when_present(store, tmp_path):
     snapshot = tmp_path / "ratings_snapshot.json"
     snapshot.write_text(json.dumps({"Arsenal FC": 1600.0}), encoding="utf-8")
     (tmp_path / "ratings_provenance.json").write_text(
-        json.dumps({"method": "replay", "matches": 160}), encoding="utf-8"
+        json.dumps(
+            {"method": "replay", "matches": 160, "baseline_as_of": "2026-12-23T13:28:00Z"}
+        ),
+        encoding="utf-8",
     )
 
     outcome = import_ratings_file(repo, snapshot)
@@ -177,14 +190,20 @@ def test_provenance_sidecar_is_attached_when_present(store, tmp_path):
         metadata = cur.fetchone()["metadata"]
     assert metadata["provenance"]["matches"] == 160
     assert metadata["filename"] == "ratings_snapshot.json"
+    assert metadata["baseline_as_of"] == "2026-12-23T13:28:00+00:00"
+    assert metadata["as_of_source"] == "sidecar"
 
 
-def test_provenance_sidecar_is_optional(store, tmp_path):
+def test_a_file_without_a_sidecar_needs_an_explicit_date(store, tmp_path):
+    """A missing sidecar is not a licence to use the import time as the cutoff."""
     repo, _ = store
     snapshot = tmp_path / "ratings_snapshot.json"
     snapshot.write_text(json.dumps({"Arsenal FC": 1600.0}), encoding="utf-8")
-    outcome = import_ratings_file(repo, snapshot)
+    with pytest.raises(ImportFileError):
+        import_ratings_file(repo, snapshot)
+    outcome = import_ratings_file(repo, snapshot, as_of=AS_OF)
     assert outcome.created is True
+    assert outcome.baseline_as_of == AS_OF
 
 
 def test_database_ratings_produce_the_same_probabilities_as_the_file(store):

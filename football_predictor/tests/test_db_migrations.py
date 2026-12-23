@@ -44,6 +44,7 @@ def test_migrate_creates_every_table():
             "fixtures",
             "rating_updates",
             "fixture_processing",
+            "fixture_corrections",
         } <= tables
 
 

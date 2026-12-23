@@ -32,11 +32,12 @@ Phase 1 fixes the foundation only. Nothing about prediction maths changed:
 | Table | Holds | Notable constraints |
 | --- | --- | --- |
 | `teams` | one row per club: canonical name, display name, competition | `canonical_name` UNIQUE; names cannot be blank |
-| `rating_imports` | provenance for each baseline import: kind, path, SHA-256, team count, metadata | `source_sha256` UNIQUE, so the same file cannot be imported twice |
+| `rating_imports` | provenance for each baseline import: kind, path, SHA-256, team count, metadata, **`baseline_as_of`**, `as_of_source` | `source_sha256` UNIQUE, so the same file cannot be imported twice |
 | `ratings` | current `rating`, `baseline_rating`, `baseline_import_id`, `matches_applied` | value range 0..4000; `matches_applied >= 0` |
 | `fixtures` | every fixture seen: provider id, competition, season, kickoff, status, teams, score, result, raw payload | `provider_fixture_id` UNIQUE; a team cannot play itself; result must agree with the score |
 | `rating_updates` | append-only history: fixture, teams, score, result, ratings before and after, timestamp | **`fixture_id` UNIQUE** |
 | `fixture_processing` | ledger of every fixture looked at: `applied`, `skipped`, `failed`, attempts, last error | one row per fixture; a failed row must carry a reason |
+| `fixture_corrections` | differences reported for a fixture that has already moved ratings: changed fields, stored and incoming values, review status | one pending row per distinct payload; a reviewed row must carry a timestamp |
 | `schema_migrations` | applied migration version + checksum | version PRIMARY KEY |
 
 ### Why `ratings` has both `rating` and `baseline_rating`
@@ -69,6 +70,65 @@ Everything else in the updater is convenience around it.
 | A database outage is not a silent default | `DatabaseUnavailable` is raised; nothing returns 1500-rated teams | `test_repository_on_a_dead_connection_raises_instead_of_defaulting` |
 | An edited migration cannot silently diverge | checksum compared on every run | `test_editing_an_applied_migration_is_refused` |
 | The engine is reused, not rewritten | `update_ratings()` is imported from `elo.py` | `test_ratings_maths_matches_the_engine`, `test_database_ratings_produce_the_same_probabilities_as_the_file` |
+| A processed fixture cannot be silently rewritten | repository queues a correction; database triggers refuse the UPDATE and the DELETE | `test_corrected_score_is_queued_not_written`, `test_database_refuses_a_direct_update_of_a_processed_fixture`, `test_database_refuses_deleting_a_processed_fixture` |
+| A baseline cannot be applied without its real cutoff | `baseline_as_of` required at import; no default and no substitution of the import time | `test_a_file_without_a_declared_date_is_refused`, `test_import_records_the_snapshots_own_effective_date` |
+| A fixture inside the baseline is never replayed | `FixtureBeforeBaseline` guard before any write; updater query filters by cutoff | `test_a_fixture_on_the_cutoff_is_refused`, `test_unprocessed_fixtures_respect_the_cutoff` |
+
+---
+
+## 3a. Corrections and the baseline cutoff (review round 2)
+
+Two behaviours were added after the first review. Both exist because a rating
+history is only worth keeping if it cannot be quietly rewritten.
+
+### A processed fixture is history
+
+Once a fixture has a row in `rating_updates`, its protected columns
+(`competition`, `season`, `matchday`, `utc_date`, `status`, both team ids, both
+goal counts, `result`) are frozen. If the provider later sends a different score,
+result, kickoff or set of teams, `apply_fixture_result()`:
+
+1. compares the incoming payload with the stored row, field by field;
+2. writes a row to `fixture_corrections` with the stored and incoming values,
+   the changed fields and a fingerprint of the payload;
+3. leaves the fixture, its `rating_updates` row and both ratings exactly as they
+   were, and returns `reason="correction_pending"`.
+
+The same payload reported twice produces one row, not a growing pile. Reviewing a
+correction (`db.cli review-correction <id> --status acknowledged|rejected`) records
+the decision and nothing else: Phase 1 has no rating-reversal path, and inventing
+one silently is exactly what this queue exists to prevent.
+
+Two triggers enforce the same rule below the application layer, so a future
+script, a migration or a manual `UPDATE` cannot bypass it:
+
+* `fixtures_immutable_after_processing` — refuses any protected-column change on
+  a fixture that has rating history.
+* `fixtures_no_delete_after_processing` — refuses deleting one, which would
+  cascade into `rating_updates`.
+
+A fixture that is stored but has never been counted (a scheduled fixture that has
+now been played, for example) is not history yet and can still be refreshed.
+
+### The baseline's effective date
+
+`rating_imports.baseline_as_of` is the instant the snapshot is effective from,
+recorded separately from `imported_at`. They answer different questions: a file
+generated on 23 December can be imported in January, and the updater must replay
+fixtures after the snapshot's cutoff, not after the import.
+
+The value comes from the file's provenance sidecar
+(`data/ratings_snapshot.meta.json`, or `ratings_provenance.json` if present) and is
+recorded with `as_of_source = 'sidecar'`. An operator may pass `--as-of`
+explicitly, which is recorded as `as_of_source = 'argument'`. There is no default:
+without a declared date the import is refused, because the import timestamp is not
+the snapshot's effective date.
+
+`apply_fixture_result()` refuses any fixture whose kickoff is on or before the
+cutoff, before writing anything, with `FixtureBeforeBaseline`. That is what makes
+"the snapshot already contains this result" impossible to get wrong.
+`unprocessed_fixtures_after_baseline()` is the query Phase 2 will use; it excludes
+the cutoff by construction.
 
 ---
 
@@ -97,6 +157,8 @@ python3 -m db.cli migrate    # apply pending migrations (safe to re-run)
 python3 -m db.cli import     # import data/ratings_snapshot.json
 python3 -m db.cli verify     # compare stored baselines with the file
 python3 -m db.cli history    # recent rating updates, optionally for one team
+python3 -m db.cli corrections              # fixtures awaiting manual review
+python3 -m db.cli review-correction 3 --status acknowledged --note "checked"
 ```
 
 `migrate` is safe to run on every boot: it applies only what is missing and takes
@@ -173,14 +235,14 @@ is reproducible rather than local-only.
 4. **Attribution.** football-data.org attribution is still not live on the public
    site (open compliance item R-04). Storing their payloads does not change that
    obligation.
-5. **Which baseline a replay starts from.** The current
+5. **Which baseline a replay starts from.** The shipped
    `data/ratings_snapshot.json` is an *end-of-period* snapshot: it already
-   includes the 160 finished 2026/27 matches. A scheduled updater cannot both
-   import that file and replay those same 160 fixtures, or every result counts
-   twice. Phase 2 must pick one: import a pre-season baseline and replay the
-   season, or import a dated snapshot and replay only fixtures after its cutoff.
-   The schema supports both (fixtures carry `utc_date`, imports carry
-   `imported_at`); the choice is a decision, not a code change.
+   includes the 160 finished 2026/27 matches, and its sidecar declares that cutoff
+   (`2026-12-23T13:28:00Z`). Phase 2 therefore starts from that cutoff and applies
+   only later fixtures. The alternative — a pre-season baseline with the whole
+   season replayed — remains available and needs only a different snapshot, but it
+   is a decision about which history to reconstruct, not a code change. Either way
+   the guard in §3a prevents the double count.
 6. **Backfill of past seasons.** The schema can hold multiple seasons, but this
    change imports only current ratings. Replaying earlier seasons is a separate,
    reviewed job.
