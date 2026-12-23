@@ -1,5 +1,6 @@
 """Import tests: existing ratings arrive unchanged, with provenance, once."""
 
+import hashlib
 import json
 from datetime import datetime, timedelta, timezone
 
@@ -177,9 +178,15 @@ def test_provenance_sidecar_is_attached_when_present(store, tmp_path):
     repo, conn = store
     snapshot = tmp_path / "ratings_snapshot.json"
     snapshot.write_text(json.dumps({"Arsenal FC": 1600.0}), encoding="utf-8")
+    digest = hashlib.sha256(snapshot.read_bytes()).hexdigest()
     (tmp_path / "ratings_provenance.json").write_text(
         json.dumps(
-            {"method": "replay", "matches": 160, "baseline_as_of": "2026-12-23T13:28:00Z"}
+            {
+                "method": "replay",
+                "matches": 160,
+                "baseline_as_of": "2026-12-23T13:28:00Z",
+                "snapshot_sha256": digest,
+            }
         ),
         encoding="utf-8",
     )

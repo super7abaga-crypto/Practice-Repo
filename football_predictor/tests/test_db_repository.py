@@ -92,21 +92,37 @@ def test_fixture_cannot_update_ratings_twice(store):
 
 
 def test_a_second_worker_that_already_claimed_the_fixture_is_a_no_op(store):
-    """Simulates a racing worker: the claim exists before this attempt."""
+    """Simulates a racing worker: another session claimed the fixture first.
+
+    History is append-only, so the claim is simulated by writing the
+    `fixture_processing` row directly, which is exactly what the racing worker
+    would have committed before this attempt began.
+    """
     repo, conn = store
     _seed(repo)
-    _apply(repo)
-    ratings = repo.get_ratings()
 
     with conn.cursor() as cur:
-        cur.execute("DELETE FROM rating_updates")
-    conn.commit()
+        cur.execute(
+            "INSERT INTO teams (canonical_name, display_name) VALUES ('Arsenal FC', 'Arsenal FC') "
+            "ON CONFLICT (canonical_name) DO NOTHING"
+        )
+        cur.execute(
+            "INSERT INTO fixtures (provider_fixture_id, competition, utc_date, status, "
+            "  home_team_id, away_team_id) "
+            "SELECT 'fd-1', 'PL', %s, 'FINISHED', h.id, a.id FROM teams h, teams a "
+            "WHERE h.canonical_name = 'Arsenal FC' AND a.canonical_name = 'Chelsea FC'",
+            (KICKOFF,),
+        )
+        cur.execute(
+            "INSERT INTO fixture_processing (fixture_id, status) "
+            "SELECT id, 'applied' FROM fixtures WHERE provider_fixture_id = 'fd-1'"
+        )
 
-    # The claim survives, so the fixture still counts as processed.
+    before = repo.get_ratings()
     outcome = _apply(repo)
     assert outcome.applied is False
     assert outcome.reason == "already_applied"
-    assert repo.get_ratings() == ratings
+    assert repo.get_ratings() == before
 
 
 def test_rating_history_records_before_and_after(store):

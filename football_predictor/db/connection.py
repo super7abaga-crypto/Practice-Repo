@@ -36,6 +36,16 @@ class DatabaseUnavailable(DatabaseError):
     """A URL exists but the database could not be reached or queried."""
 
 
+class ConnectionNotOwned(DatabaseError):
+    """A connection carries work the repository must not commit on someone's behalf.
+
+    The repository is the unit of atomicity. If a caller hands over a connection
+    that already has an uncommitted transaction open, committing it would publish
+    the caller's half-finished work as a side effect of a rating write. Refusing
+    is the only safe answer.
+    """
+
+
 @dataclass(frozen=True)
 class ConnectionInfo:
     """A safe summary of a DSN, with the password stripped."""
@@ -74,11 +84,17 @@ def describe(dsn: str, env_var: str = "") -> ConnectionInfo:
     )
 
 
-def connect(dsn: str | None = None, *, autocommit: bool = False) -> psycopg.Connection:
+def connect(dsn: str | None = None, *, autocommit: bool = True) -> psycopg.Connection:
     """Open a connection, translating driver errors into our own.
 
     Callers always get a connection in a known state or an exception from this
     module; they never get a half-open handle or a silent None.
+
+    Autocommit is the default because it is what makes transaction ownership
+    unambiguous: a read cannot leave an implicit transaction behind, so a later
+    `with conn.transaction()` really is a transaction rather than a savepoint,
+    and nothing outside an explicit block is ever committed implicitly. The
+    repository refuses connections opened with autocommit off.
     """
     if dsn is None:
         dsn, _ = database_url()

@@ -31,12 +31,13 @@ from decimal import Decimal
 from typing import Any
 
 import psycopg
+from psycopg.pq import TransactionStatus
 
 from elo import update_ratings
 from storage import DEFAULT_RATING
 
 from db import validation
-from db.connection import DatabaseUnavailable, connect
+from db.connection import ConnectionNotOwned, DatabaseUnavailable, connect
 
 
 @dataclass(frozen=True)
@@ -155,6 +156,33 @@ class RatingsRepository:
     """Storage for teams, ratings, fixtures and rating history."""
 
     def __init__(self, conn: psycopg.Connection):
+        """Bind the repository to a connection it may treat as its own.
+
+        Connection-ownership policy (review finding 1):
+
+        * The repository owns the connection. It never commits work it did not
+          start, and it refuses a connection it cannot safely own.
+        * The connection must be in autocommit mode. That is what stops a plain
+          read from leaving an implicit transaction open, so a later
+          `with conn.transaction()` is a real transaction and not a savepoint
+          that a `close()` would silently discard.
+        * At the start of every public write the connection must be idle. If a
+          caller has an uncommitted transaction in flight, the write is refused
+          with `ConnectionNotOwned` instead of committing the caller's work.
+        * Callers who need several writes to be atomic should not try to wrap
+          the repository; the repository is the unit of atomicity by design.
+
+        Use `db.connection.connect()` (autocommit) or `RatingsRepository.from_env()`.
+        """
+        if conn.closed:
+            raise DatabaseUnavailable("Cannot use a closed connection")
+        if not conn.autocommit:
+            raise ConnectionNotOwned(
+                "RatingsRepository needs an autocommit connection so it can own its "
+                "transactions; use db.connection.connect() or from_env(). Opening with "
+                "autocommit off lets a read leave an implicit transaction that a later "
+                "close() would discard."
+            )
         self.conn = conn
 
     # -- construction -----------------------------------------------------
@@ -169,22 +197,24 @@ class RatingsRepository:
         except psycopg.Error:
             pass
 
-    def _clean_transaction(self) -> None:
-        """Commit any ambient transaction before starting a write.
+    def _require_clean(self) -> None:
+        """Refuse to write while someone else's transaction is open on this connection.
 
-        psycopg opens an implicit transaction on the first statement of a
-        session. Inside one, `with conn.transaction()` is only a SAVEPOINT, so a
-        later `close()` discards everything the repository just did. That is a
-        silent data-loss trap: a read followed by a write in the same session
-        would look successful and persist nothing.
-
-        Each public write therefore starts from a clean transaction and is
-        atomic and durable on its own. Callers do not get to wrap several
-        repository writes in one transaction; the repository is the unit of
-        atomicity by design.
+        This replaces the earlier `conn.commit()`. Committing an ambient
+        transaction would publish a caller's unfinished work as a side effect of
+        a rating write, so the repository raises instead. With autocommit on, a
+        previous read leaves the connection idle, which is what keeps a
+        read-then-write sequence durable without borrowing anyone's transaction.
         """
-        if not self.conn.closed:
-            self.conn.commit()
+        if self.conn.closed:
+            raise DatabaseUnavailable("The database connection is closed")
+        status = self.conn.info.transaction_status
+        if status != TransactionStatus.IDLE:
+            raise ConnectionNotOwned(
+                "This connection has a transaction already in progress that the "
+                "repository did not start. Commit or roll it back first; the "
+                "repository will not commit another caller's work for them."
+            )
 
     def __enter__(self) -> "RatingsRepository":
         return self
@@ -391,7 +421,7 @@ class RatingsRepository:
         cleaned = validation.validate_ratings(ratings)
 
         try:
-            self._clean_transaction()
+            self._require_clean()
             with self.conn.transaction():
                 with self.conn.cursor() as cur:
                     cur.execute(
@@ -528,7 +558,7 @@ class RatingsRepository:
         )
 
         try:
-            self._clean_transaction()
+            self._require_clean()
             with self.conn.transaction():
                 with self.conn.cursor() as cur:
                     cutoff = self._baseline_cutoff(cur)
@@ -877,7 +907,7 @@ class RatingsRepository:
                 f"status must be acknowledged or rejected, got {status!r}"
             )
         try:
-            self._clean_transaction()
+            self._require_clean()
             with self.conn.transaction():
                 with self.conn.cursor() as cur:
                     cur.execute(

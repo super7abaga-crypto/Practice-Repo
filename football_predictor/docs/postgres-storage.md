@@ -38,6 +38,7 @@ Phase 1 fixes the foundation only. Nothing about prediction maths changed:
 | `rating_updates` | append-only history: fixture, teams, score, result, ratings before and after, timestamp | **`fixture_id` UNIQUE** |
 | `fixture_processing` | ledger of every fixture looked at: `applied`, `skipped`, `failed`, attempts, last error | one row per fixture; a failed row must carry a reason |
 | `fixture_corrections` | differences reported for a fixture that has already moved ratings: changed fields, stored and incoming values, review status | one pending row per distinct payload; a reviewed row must carry a timestamp |
+| `fixture_corrections` | the review queue for provider data that changed after a fixture was counted: changed fields, stored and incoming values, payload fingerprint |
 | `schema_migrations` | applied migration version + checksum | version PRIMARY KEY |
 
 ### Why `ratings` has both `rating` and `baseline_rating`
@@ -182,6 +183,14 @@ and stores each rating verbatim. It does not recompute anything.
 file and exits non-zero on any difference.
 
 ---
+
+## 4a. Connection ownership, append-only history, snapshot checksums
+
+**Connection ownership.** The repository owns its connection. `db.connection.connect()` opens in autocommit, so a read cannot leave an implicit transaction behind; that is what makes a later `with conn.transaction()` a real transaction instead of a savepoint, and it is why a read-then-write sequence is durable without anyone committing on another caller's behalf. `RatingsRepository` refuses a connection opened with autocommit off, and every public write refuses to run while a transaction it did not start is in progress, raising `ConnectionNotOwned` instead of committing that work. The repository is the unit of atomicity; callers must not try to wrap several repository writes in one transaction.
+
+**Append-only history.** `rating_updates` is protected by triggers: UPDATE, DELETE and TRUNCATE all raise. Corrections are recorded in `fixture_corrections` for human review, and no path in this phase reverses or recalculates a rating. A processed fixture also cannot be deleted, because the cascade would erase its history.
+
+**Snapshot checksums.** A sidecar's `baseline_as_of` is only accepted when the sidecar also declares `snapshot_sha256` and it matches the file being imported. A date alone would validate any snapshot, so replacing or editing the ratings file invalidates its provenance until the sidecar is regenerated. An explicit `--as-of` is an operator assertion and is recorded as `as_of_source='argument'`.
 
 ## 5. Tests
 

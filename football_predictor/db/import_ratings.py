@@ -106,8 +106,42 @@ def parse_as_of(value: object) -> datetime:
     return parsed
 
 
+def baseline_from_sidecar(path: Path, digest: str) -> tuple[datetime, str] | None:
+    """The snapshot's declared effective date, tied to this exact file.
+
+    A date on its own proves nothing: any snapshot could sit next to a sidecar
+    describing a different one. So a sidecar-sourced date is only accepted when
+    the sidecar also declares `snapshot_sha256` and it matches the file being
+    imported. Replace or edit the snapshot and the sidecar stops validating,
+    which is the point.
+
+    Returns (baseline_as_of, sidecar_name) or None when no sidecar declares a date.
+    """
+    for candidate, parsed in _read_sidecars(path):
+        value = parsed.get("baseline_as_of", parsed.get("as_of"))
+        if value is None:
+            continue
+
+        declared = parsed.get("snapshot_sha256")
+        if not declared or not isinstance(declared, str):
+            raise ImportFileError(
+                f"{candidate.name} declares an effective date but no snapshot_sha256, so it "
+                f"cannot be tied to {path.name}. A date alone would validate any snapshot; "
+                "add the file's SHA-256 to the sidecar."
+            )
+        if declared.strip().lower() != digest:
+            raise ImportFileError(
+                f"{candidate.name} describes a different snapshot: it declares sha256 "
+                f"{declared}, but {path.name} is {digest}. The ratings file was replaced or "
+                "edited after its provenance was written; regenerate the sidecar's "
+                "snapshot_sha256 from the file you intend to import."
+            )
+        return parse_as_of(value), candidate.name
+    return None
+
+
 def baseline_as_of_from_sidecar(path: Path) -> datetime | None:
-    """The snapshot's declared effective date, or None when no sidecar says."""
+    """Kept for callers that only want the date. Unverified: prefer the checksum path."""
     for _candidate, parsed in _read_sidecars(path):
         for key in ("baseline_as_of", "as_of"):
             if key in parsed:
@@ -136,11 +170,16 @@ def import_ratings_file(
     # Validate up front: a bad file must fail without touching the database.
     validation.validate_ratings(ratings)
 
+    sidecar_name = None
     if as_of is not None:
         baseline_as_of = parse_as_of(as_of)
         as_of_source = "argument"
     else:
-        baseline_as_of = baseline_as_of_from_sidecar(file_path)
+        resolved = baseline_from_sidecar(file_path, digest)
+        if resolved is None:
+            baseline_as_of = None
+        else:
+            baseline_as_of, sidecar_name = resolved
         as_of_source = "sidecar"
         if baseline_as_of is None:
             raise ImportFileError(
@@ -156,6 +195,9 @@ def import_ratings_file(
         "sha256": digest,
         "baseline_as_of": baseline_as_of.isoformat(),
         "as_of_source": as_of_source,
+        "snapshot_sha256": digest,
+        "checksum_verified": sidecar_name is not None,
+        **({"as_of_sidecar": sidecar_name} if sidecar_name else {}),
         **_provenance_metadata(file_path),
     }
     return repo.import_baseline(

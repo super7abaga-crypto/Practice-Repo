@@ -44,7 +44,7 @@ def temporary_schema():
         pytest.skip(f"{TEST_DSN_ENV} is not set")
 
     schema = f"t_{uuid.uuid4().hex[:12]}"
-    conn = psycopg.connect(dsn, row_factory=dict_row)
+    conn = psycopg.connect(dsn, row_factory=dict_row, autocommit=True)
     try:
         conn.execute(f'CREATE SCHEMA "{schema}"')
         conn.execute(f'SET search_path TO "{schema}"')

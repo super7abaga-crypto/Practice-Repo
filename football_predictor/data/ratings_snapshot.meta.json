@@ -8,5 +8,6 @@
   "source": "football-data.org v4 /competitions/PL/matches",
   "method": "chronological replay through elo.update_ratings() with the project's K_FACTOR and HOME_ADVANTAGE",
   "generated_at": "2026-12-23T13:28:00Z",
-  "note": "The ratings in ratings_snapshot.json already include every Premier League match finished up to 2026-12-23T13:28:00Z, the moment this file was generated. baseline_as_of is that cutoff, not the time the file was imported: fixtures at or before it must never be applied again."
+  "note": "The ratings in ratings_snapshot.json already include every Premier League match finished up to 2026-12-23T13:28:00Z, the moment this file was generated. baseline_as_of is that cutoff, not the time the file was imported: fixtures at or before it must never be applied again.",
+  "snapshot_sha256": "4d2af824a65729938a43223cac9062185044ebc1dd9b48fa754c32e7e6d49500"
 }

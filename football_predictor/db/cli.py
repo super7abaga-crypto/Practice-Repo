@@ -18,7 +18,12 @@ from pathlib import Path
 
 from db import migrate as migrations
 from db.connection import DatabaseError, connect, database_url, describe
-from db.import_ratings import DEFAULT_SNAPSHOT, import_ratings_file, verify_preserved
+from db.import_ratings import (
+    DEFAULT_SNAPSHOT,
+    ImportFileError,
+    import_ratings_file,
+    verify_preserved,
+)
 from db.repository import RatingsRepository
 from db.validation import ValidationError
 
@@ -211,7 +216,12 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (DatabaseError, ValidationError, migrations.MigrationError) as exc:
+    except (
+        DatabaseError,
+        ValidationError,
+        migrations.MigrationError,
+        ImportFileError,
+    ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
