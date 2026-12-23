@@ -66,15 +66,19 @@ class ApplyOutcome:
 
     `reason` is one of:
       applied            ratings moved
-      already_applied    identical re-fetch of a fixture already counted
+      already_applied    an `applied` claim already exists, so nothing moved
       correction_pending the provider sent different data for a fixture that has
                          already moved ratings; recorded for manual review and
                          deliberately NOT applied
+
+    `retried` is True when this application took over a `failed` or `skipped`
+    claim, meaning an earlier attempt did not count the fixture.
     """
 
     applied: bool
     fixture_id: int
     reason: str
+    retried: bool = False
     home_rating_before: float | None = None
     home_rating_after: float | None = None
     away_rating_before: float | None = None
@@ -658,19 +662,42 @@ class RatingsRepository:
                         )
                         fixture_id = int(cur.fetchone()["id"])
 
+                    retried = False
+
                     # Claim the fixture. This is the exactly-once gate.
+                    #
+                    # Only an `applied` claim means the result has already moved the
+                    # ratings. A `failed` or `skipped` claim means an earlier attempt
+                    # did not count this fixture, so the retry takes the claim over
+                    # instead of being turned away as a duplicate.
+                    #
+                    # The guard is in the UPDATE's WHERE clause rather than in
+                    # Python: the conflicting row is locked by this statement, so two
+                    # concurrent retries serialise here and only one of them gets a
+                    # row back. The loser blocks until the winner commits, re-reads
+                    # the row as `applied`, and returns no row.
                     cur.execute(
-                        "INSERT INTO fixture_processing (fixture_id, status, attempts) "
-                        "VALUES (%s, 'applied', 1) "
-                        "ON CONFLICT (fixture_id) DO NOTHING RETURNING fixture_id",
+                        "INSERT INTO fixture_processing "
+                        "  (fixture_id, status, attempts, last_error, processed_at) "
+                        "VALUES (%s, 'applied', 1, NULL, now()) "
+                        "ON CONFLICT (fixture_id) DO UPDATE "
+                        "  SET status = 'applied', "
+                        "      attempts = fixture_processing.attempts + 1, "
+                        "      last_error = NULL, "
+                        "      processed_at = now() "
+                        "  WHERE fixture_processing.status <> 'applied' "
+                        "RETURNING attempts",
                         (fixture_id,),
                     )
-                    if cur.fetchone() is None:
+                    claim = cur.fetchone()
+                    if claim is None:
                         return ApplyOutcome(
                             applied=False,
                             fixture_id=fixture_id,
                             reason="already_applied",
                         )
+                    if int(claim["attempts"]) > 1:
+                        retried = True
 
                     # A club seen for the first time starts on the engine default,
                     # recorded as a row with no import provenance so it is visibly
@@ -735,6 +762,7 @@ class RatingsRepository:
                         applied=True,
                         fixture_id=fixture_id,
                         reason="applied",
+                        retried=retried,
                         home_rating_before=float(home_before),
                         home_rating_after=float(home_after),
                         away_rating_before=float(away_before),
@@ -793,7 +821,8 @@ class RatingsRepository:
                     "FROM fixtures f "
                     "JOIN teams ht ON ht.id = f.home_team_id "
                     "JOIN teams at ON at.id = f.away_team_id "
-                    "LEFT JOIN fixture_processing p ON p.fixture_id = f.id "
+                    "LEFT JOIN fixture_processing p "
+                    "  ON p.fixture_id = f.id AND p.status = 'applied' "
                     "WHERE f.result IS NOT NULL AND p.fixture_id IS NULL "
                     "  AND (%s::timestamptz IS NULL OR f.utc_date > %s::timestamptz) "
                     "ORDER BY f.utc_date LIMIT %s",

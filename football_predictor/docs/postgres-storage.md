@@ -57,6 +57,22 @@ That single constraint is the exactly-once guarantee. It survives retries,
 duplicate schedules, two racing workers, and a process that dies mid-transaction.
 Everything else in the updater is convenience around it.
 
+### What a claim row means
+
+Only `status = 'applied'` means the fixture's result has moved the ratings. It is
+final: a replay returns `already_applied` and writes nothing.
+
+`skipped` and `failed` mean the earlier attempt did **not** count the fixture, so
+they are retry states, not completion states. A retry takes the claim over with
+`ON CONFLICT (fixture_id) DO UPDATE ... WHERE status <> 'applied'`, which bumps
+`attempts` and clears `last_error`. The guard lives in the SQL, so two concurrent
+retries serialise on the locked row and exactly one of them proceeds; the other
+returns `already_applied`. If the retry itself fails, the upgrade rolls back with
+it and the row stays `failed`, still retryable.
+
+The updater's retry query joins `fixture_processing` on `status = 'applied'`, so
+failed and skipped fixtures stay in the list until an attempt actually succeeds.
+
 ---
 
 ## 3. Guarantees, and how each one is enforced
@@ -64,6 +80,7 @@ Everything else in the updater is convenience around it.
 | Guarantee | Mechanism | Test |
 | --- | --- | --- |
 | A fixture moves ratings at most once | claim row in `fixture_processing` + UNIQUE `rating_updates.fixture_id`, both inside one transaction | `test_fixture_cannot_update_ratings_twice`, `test_a_second_worker_that_already_claimed_the_fixture_is_a_no_op` |
+| Only `applied` counts as processed | claim guard `WHERE status <> 'applied'`; retry list joins on `status = 'applied'` | `tests/test_db_claim_state.py` (14 tests) |
 | A crash leaves nothing half-done | claim, history row and rating update share one transaction | `test_a_failure_mid_apply_leaves_nothing_half_done_and_can_be_retried` |
 | An interrupted job resumes safely | rollback means the fixture is simply unprocessed, so the retry applies it | same test, second half |
 | Existing ratings are never silently reset | import skips teams with `matches_applied > 0` and counts them as `preserved` | `test_import_never_overwrites_a_rating_that_has_been_updated` |
