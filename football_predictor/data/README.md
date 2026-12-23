@@ -1,5 +1,12 @@
 # data/ratings_snapshot.json
 
+`data/ratings_snapshot.meta.json` records the snapshot's provenance and, most
+importantly, `baseline_as_of`: the instant the ratings are effective from
+(`2026-12-23T13:28:00Z`, when the replay was generated). Fixtures at or before that
+instant are already inside these ratings and must never be applied again; the
+storage layer refuses them. The metadata file is required for an import, because
+the import time is not a substitute for the snapshot's own cutoff.
+
 A snapshot of `ratings.json`, used to seed a deployment that has no persistent
 disk. It is **not** invented data: it is the output of this project's own
 `elo.update_ratings()` after replaying **160 finished Premier League matches**

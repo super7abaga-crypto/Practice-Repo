@@ -28,6 +28,22 @@ python3 main.py ratings
 
 Ratings persist in `ratings.json`, created automatically on first use.
 
+## Persistent storage (Phase 1, not yet used by the site)
+
+Ratings can be stored in PostgreSQL instead of a JSON file. The website does not
+use this yet: `serve.py` is unchanged and still reads `ratings.json`.
+
+```bash
+pip install -r requirements-db.txt
+export MATCHLAB_DATABASE_URL="postgresql://..."
+python3 -m db.cli status      # connection, row counts, pending migrations
+python3 -m db.cli migrate     # apply migrations (idempotent)
+python3 -m db.cli import      # import data/ratings_snapshot.json
+python3 -m db.cli verify      # stored baselines vs the file
+```
+
+Design, guarantees and open questions: [docs/postgres-storage.md](docs/postgres-storage.md).
+
 ## How it works
 
 - Every team starts at a rating of 1500.
