@@ -16,6 +16,21 @@ jobs:
   test:
     name: pytest (Python 3.11)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: matchlab_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      MATCHLAB_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/matchlab_test
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -28,7 +43,9 @@ jobs:
           cache-dependency-path: football_predictor/requirements-web.txt
 
       - name: Install dependencies
-        run: pip install -r football_predictor/requirements-web.txt
+        run: |
+          pip install -r football_predictor/requirements-web.txt
+          pip install -r football_predictor/requirements-db.txt
 
       - name: Run test suite
         run: cd football_predictor && python3 -m pytest tests/ -q

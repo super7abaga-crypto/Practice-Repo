@@ -22,3 +22,11 @@ def isolated_registry(monkeypatch):
     fresh = banker_verification.AttestationRegistry()
     monkeypatch.setattr(banker_verification, "PRODUCTION_REGISTRY", fresh)
     return fresh
+
+
+# Storage fixtures (Phase 1). Guarded so the suite still runs when the optional
+# psycopg dependency is absent: in that case the storage tests skip themselves.
+try:
+    from db_support import raw_conn, store  # noqa: F401
+except ImportError:  # pragma: no cover - psycopg not installed
+    pass

@@ -1,0 +1,3 @@
+# Storage layer only. The CLI and the website keep working with
+# requirements-web.txt alone; this file is needed to talk to Postgres.
+psycopg[binary]>=3.2,<4
